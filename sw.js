@@ -64,9 +64,7 @@ self.addEventListener('fetch',function(event){
         return response;
       });
       return cachedPromise.then(function(cached){
-        return cached || networkPromise;
-      }).catch(function(){
-        return cachedPromise.then(function(cached){return cached;});
+        return cached || networkPromise.catch(function(){return Response.error();});
       });
     })
   );
