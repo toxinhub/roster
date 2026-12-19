@@ -7493,3 +7493,22 @@ html body.admin-page .top-actions .back,html body.admin-page .top-actions .roste
  html body .topbar .top-actions .back,
  html body .topbar .top-actions .roster-auth-logout{transition:none!important}
 }
+
+
+/* Admin dark-mode header: keep the same neutral glass control language. */
+html body.admin-page.ink-mode .topbar .top-actions .icon-btn#theme,
+html body.admin-page.ink-mode .topbar .top-actions .back,
+html body.admin-page.ink-mode .topbar .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075)!important;
+  color:#edf4f5!important;
+  border-color:rgba(220,232,236,.22)!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+html body.admin-page.ink-mode .topbar .top-actions .icon-btn#theme{color:#f2d49b!important}
+html body.admin-page.ink-mode .topbar .top-actions .back{color:#a8dfcf!important}
+html body.admin-page.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important;border-color:rgba(255,150,140,.3)!important}
+html body.admin-page.ink-mode .topbar .brand-icon{color:#a8dfcf!important}
+@media(max-width:420px){
+  html body .topbar{flex-wrap:wrap!important;row-gap:7px!important}
+  html body .topbar .top-actions{margin-left:auto!important;flex-wrap:wrap!important}
+}
