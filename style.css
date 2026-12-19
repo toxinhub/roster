@@ -7571,3 +7571,60 @@ html body .topbar .top-actions .roster-auth-logout:active{transform:scale(.96)!i
  html body .topbar .top-actions .back,
  html body .topbar .top-actions .roster-auth-logout{transition:none!important}
 }
+
+
+/* Flat header controls: icon remains visible; interaction is a simple press. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  text-decoration:none!important;
+  transition:transform .12s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions .admin-link:hover,
+html body .topbar .top-actions .back:hover,
+html body .topbar .top-actions .roster-auth-logout:hover,
+html body .topbar .top-actions .icon-btn#theme:hover{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+html body .topbar .top-actions .admin-link:active,
+html body .topbar .top-actions .back:active,
+html body .topbar .top-actions .roster-auth-logout:active,
+html body .topbar .top-actions .icon-btn#theme:active{
+  transform:translateY(2px)!important;
+}
+html body .topbar .top-actions .theme-icon,
+html body .topbar .top-actions .theme-icon-moon,
+html body .topbar .top-actions .theme-icon-sun{
+  filter:none!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions .admin-link span:not(.admin-emoji),
+  html body .topbar .top-actions .back span,
+  html body .topbar .top-actions .roster-auth-logout span{
+    display:none!important;
+  }
+  html body .topbar .top-actions .admin-link .admin-emoji{
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    font-size:20px!important;
+    line-height:1!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar .top-actions .icon-btn#theme,
+  html body .topbar .top-actions .admin-link,
+  html body .topbar .top-actions .back,
+  html body .topbar .top-actions .roster-auth-logout{
+    transition:none!important;
+  }
+}
