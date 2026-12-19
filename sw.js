@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME='cctv-pjl-shell-v2';
+var CACHE_NAME='cctv-pjl-shell-v3';
 var SHELL_FILES=[
   '/offline.html',
   '/pwa.css',
@@ -38,6 +38,10 @@ self.addEventListener('fetch',function(event){
 
   // Never intercept or cache API/authentication traffic or requests carrying credentials.
   if(url.pathname.indexOf('/api/')===0 || request.headers.has('Authorization')) return;
+
+  // Keep API configuration and authentication code fresh; offline navigation
+  // intentionally falls back to the informational page instead of stale app data.
+  if(/^\/(?:api-config|api-client|auth)\.js$/.test(url.pathname)) return;
 
   if(request.mode==='navigate'){
     event.respondWith(
