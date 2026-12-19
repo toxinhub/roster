@@ -17,3 +17,50 @@
   .topbar{padding-top:max(8px,env(safe-area-inset-top))}
   button,a{-webkit-tap-highlight-color:transparent}
 }
+
+
+/* Unified header controls — crisp line icons, consistent touch targets. */
+.ui-icon{width:17px;height:17px;display:block;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ui-icon-brand{width:19px;height:19px;flex-basis:19px;stroke-width:1.7}
+.top-actions .icon-btn#theme,
+.top-actions .admin-link,
+.top-actions .back,
+.top-actions .roster-auth-logout{
+  box-sizing:border-box;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--line-strong,rgba(110,125,135,.28));border-radius:11px;
+  background:rgba(255,255,255,.68);color:var(--ink,inherit);font:inherit;font-size:12px;font-weight:750;
+  text-decoration:none;padding:7px 11px;line-height:1.1;white-space:nowrap;
+  box-shadow:0 2px 7px rgba(20,35,45,.045),inset 0 1px 0 rgba(255,255,255,.7);
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.top-actions .icon-btn#theme{width:40px;min-width:40px;padding:0;border-radius:12px;color:#8a6a36}
+.top-actions .admin-link{border-color:rgba(40,123,105,.25);background:rgba(40,123,105,.08);color:#246b5d}
+.top-actions .back{border-color:rgba(40,123,105,.24);color:#246b5d}
+.top-actions .roster-auth-logout{border-color:rgba(190,75,75,.24);background:rgba(190,75,75,.07);color:#a84343}
+.top-actions .icon-btn#theme:hover,.top-actions .admin-link:hover,.top-actions .back:hover,.top-actions .roster-auth-logout:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(20,35,45,.09)}
+.top-actions .icon-btn#theme:active,.top-actions .admin-link:active,.top-actions .back:active,.top-actions .roster-auth-logout:active{transform:scale(.97)}
+body.ink-mode .top-actions .icon-btn#theme,
+body.ink-mode .top-actions .admin-link,
+body.ink-mode .top-actions .back,
+body.ink-mode .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075);border-color:rgba(220,232,236,.2);color:#edf4f5;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.ink-mode .top-actions .admin-link{color:#a8dfcf;border-color:rgba(131,201,179,.28);background:rgba(131,201,179,.09)}
+body.ink-mode .top-actions .back{color:#a8dfcf}
+body.ink-mode .top-actions .roster-auth-logout{color:#ffb5ad;border-color:rgba(255,150,140,.28);background:rgba(210,90,80,.09)}
+body.admin-page .topbar .brand-icon .ui-icon{width:19px;height:19px}
+body.admin-page .top-actions .back{font-size:11px}
+body.admin-page.ink-mode .top-actions .icon-btn#theme,
+body.admin-page.ink-mode .top-actions .back,
+body.admin-page.ink-mode .top-actions .roster-auth-logout{background:rgba(255,255,255,.075)!important;color:#edf4f5!important;border-color:rgba(220,232,236,.2)!important}
+@media(max-width:520px){
+  .top-actions{gap:6px!important}
+  .top-actions .icon-btn#theme,.top-actions .admin-link,.top-actions .back,.top-actions .roster-auth-logout{min-height:36px;padding:6px 8px;font-size:10px}
+  .top-actions .icon-btn#theme{width:38px;min-width:38px}
+  .top-actions .ui-icon{width:16px;height:16px;flex-basis:16px}
+  body.admin-page .top-actions .back span{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .top-actions .icon-btn#theme,.top-actions .admin-link,.top-actions .back,.top-actions .roster-auth-logout{transition:none}
+}
