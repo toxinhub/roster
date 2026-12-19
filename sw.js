@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME='cctv-pjl-shell-v3';
+var CACHE_NAME='cctv-pjl-shell-v4';
 var SHELL_FILES=[
   '/offline.html',
   '/pwa.css',
