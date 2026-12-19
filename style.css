@@ -7459,7 +7459,7 @@ html body .topbar .top-actions .back,
 html body .topbar .top-actions .roster-auth-logout{
   min-height:38px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
   box-sizing:border-box!important;padding:7px 11px!important;border:1px solid var(--line-strong,#d4dbe1)!important;border-radius:11px!important;
-  background:rgba(255,255,255,.72)!important;color:var(--ink,#17202a)!important;font:700 12px/1.1 inherit!important;
+  background:rgba(255,255,255,.72)!important;color:var(--ink,#17202a)!important;font-family:inherit!important;font-size:12px!important;font-weight:700!important;line-height:1.1!important;
   text-decoration:none!important;white-space:nowrap!important;box-shadow:0 2px 8px rgba(16,24,40,.06),inset 0 1px 0 rgba(255,255,255,.75)!important;
 }
 html body .topbar .top-actions .icon-btn#theme{width:40px!important;min-width:40px!important;padding:0!important;color:#8a6a36!important}
