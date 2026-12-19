@@ -1236,14 +1236,14 @@ body.admin-page.ink-mode .editor-skeleton::after{
   <div class="app">
     <header class="topbar">
       <div class="brand" aria-label="রোস্টার এডমিন">
-        <span class="brand-icon">[object Object]</span>
+        <span class="brand-icon"><svg class="ui-icon ui-icon-brand" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.2c0 4.5-2.9 7.8-7 9.8-4.1-2-7-5.3-7-9.8V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
         <div>
           <strong>রোস্টার এডমিন</strong>
           <small>CCTV - PJL • ব্যবস্থাপনা</small>
         </div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="theme" type="button" aria-label="ইঙ্ক মোডে যান" title="Ink Mode" aria-pressed="false">[object Object]</button>
+        <button class="icon-btn" id="theme" type="button" aria-label="ইঙ্ক মোডে যান" title="Ink Mode" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.7 8.7 0 1 0 20.4 15.2Z"/></svg></button>
         <a class="back" href="index.html">[object Object]<span>লাইভ রোস্টার</span></a>
       </div>
     </header>
@@ -1321,7 +1321,7 @@ body.admin-page.ink-mode .editor-skeleton::after{
     let toastTimer=0;
     function toast(message,error=false){const t=$('toast');t.textContent=message;t.className='toast show'+(error?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.className='toast';},3500);}
     function applyTheme(){let inkMode=false;try{inkMode=localStorage.getItem('roster-display-mode')==='ink';}catch{}
-      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML="<svg class=\"ui-icon ui-icon-brand\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 19 6v5.2c0 4.5-2.9 7.8-7 9.8-4.1-2-7-5.3-7-9.8V6l7-3Z\"/><path d=\"m9 12 2 2 4-4\"/></svg>";
+      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML=inkMode?"<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42\"/></svg>":"<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.7 8.7 0 1 0 20.4 15.2Z\"/></svg>";
       $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে যান':'ইঙ্ক মোডে যান');$('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');$('theme').setAttribute('aria-pressed',String(inkMode));
     }
     function syncMonth() {
