@@ -7450,3 +7450,46 @@ html body .legend .today-duty-indicator i:nth-child(3){animation-delay:.56s;}
 
 /* Distinguish dates carried into the next calendar month. */
 .month-spillover-label{display:block;margin-top:2px;font-size:9px;font-weight:650;line-height:1.1;opacity:.78;letter-spacing:0}
+
+
+/* Header control polish: matched iconography, spacing and touch targets. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  min-height:38px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  box-sizing:border-box!important;padding:7px 11px!important;border:1px solid var(--line-strong,#d4dbe1)!important;border-radius:11px!important;
+  background:rgba(255,255,255,.72)!important;color:var(--ink,#17202a)!important;font:700 12px/1.1 inherit!important;
+  text-decoration:none!important;white-space:nowrap!important;box-shadow:0 2px 8px rgba(16,24,40,.06),inset 0 1px 0 rgba(255,255,255,.75)!important;
+}
+html body .topbar .top-actions .icon-btn#theme{width:40px!important;min-width:40px!important;padding:0!important;color:#8a6a36!important}
+html body .topbar .top-actions .admin-link{border-color:rgba(40,123,105,.28)!important;background:rgba(40,123,105,.08)!important;color:#246b5d!important}
+html body .topbar .top-actions .back{color:#246b5d!important}
+html body .topbar .top-actions .roster-auth-logout{border-color:rgba(190,75,75,.27)!important;background:rgba(190,75,75,.07)!important;color:#a84343!important}
+html body .topbar .top-actions .ui-icon{width:17px!important;height:17px!important;flex:0 0 17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html body .topbar .brand-icon .ui-icon{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important}
+html body.ink-mode .topbar .top-actions .icon-btn#theme,
+html body.ink-mode .topbar .top-actions .admin-link,
+html body.ink-mode .topbar .top-actions .back,
+html body.ink-mode .topbar .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075)!important;border-color:rgba(220,232,236,.22)!important;color:#edf4f5!important;
+}
+html body.ink-mode .topbar .top-actions .admin-link{color:#a8dfcf!important;border-color:rgba(131,201,179,.3)!important}
+html body.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important;border-color:rgba(255,150,140,.3)!important}
+html body.admin-page.ink-mode .topbar .brand-icon{color:#a8dfcf!important}
+html body.admin-page .top-actions .back,html body.admin-page .top-actions .roster-auth-logout{font-size:11px!important}
+@media(max-width:520px){
+ html body .topbar .top-actions{gap:6px!important}
+ html body .topbar .top-actions .icon-btn#theme,
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{min-height:36px!important;padding:6px 8px!important;font-size:10px!important}
+ html body .topbar .top-actions .icon-btn#theme{width:38px!important;min-width:38px!important}
+ html body .topbar .top-actions .ui-icon{width:16px!important;height:16px!important;flex-basis:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body .topbar .top-actions .icon-btn#theme,
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{transition:none!important}
+}
