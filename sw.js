@@ -1,12 +1,14 @@
 'use strict';
 
-var CACHE_NAME='cctv-pjl-shell-v1';
+var CACHE_NAME='cctv-pjl-shell-v2';
 var SHELL_FILES=[
   '/offline.html',
   '/pwa.css',
   '/pwa.js',
   '/favicon.svg',
-  '/icons/roster-app.svg'
+  '/icons/roster-app.svg',
+  '/icons/roster-app-192.png',
+  '/icons/roster-app-512.png'
 ];
 
 self.addEventListener('install',function(event){
@@ -69,4 +71,3 @@ self.addEventListener('fetch',function(event){
     })
   );
 });
-
