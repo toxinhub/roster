@@ -1,0 +1,19 @@
+/* PWA-only presentation; keeps the existing roster design intact. */
+.pwa-install-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:34px;padding:6px 11px;border:1px solid rgba(217,183,123,.58);
+  border-radius:9px;background:rgba(217,183,123,.13);color:inherit;
+  font:700 11px/1.2 inherit;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.pwa-install-btn:focus-visible{outline:2px solid #d9b77b;outline-offset:3px}
+.pwa-install-btn:active{transform:scale(.98)}
+@media(max-width:520px){
+  .pwa-install-btn{min-height:32px;padding:5px 8px;font-size:10px}
+}
+@media(display-mode:standalone){
+  html{min-height:100%;background:var(--bg,#f3f6f8)}
+  body{min-height:100vh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+  .topbar{padding-top:max(8px,env(safe-area-inset-top))}
+  button,a{-webkit-tap-highlight-color:transparent}
+}
