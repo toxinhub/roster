@@ -1,3 +1,9 @@
-/* Use the Cloudflare Pages same-origin API proxy.
+/* Use the deployment's own Cloudflare Pages API proxy.
+   Legacy GitHub Pages visitors continue using the production Pages endpoint.
    Never put passwords, tokens, or session secrets in this file. */
-window.ROSTER_API_BASE = "https://roster-bps.pages.dev";
+const host = window.location.hostname;
+const isRosterPagesHost =
+  host === "roster-bps.pages.dev" || host.endsWith(".roster-bps.pages.dev");
+window.ROSTER_API_BASE = isRosterPagesHost
+  ? window.location.origin
+  : "https://roster-bps.pages.dev";
