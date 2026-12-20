@@ -213,7 +213,7 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "roster-auth-logout";
-          button.textContent = "লগআউট";
+          button.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>লগআউট</span>';
           button.setAttribute("aria-label", "সাইট থেকে লগআউট");
           button.addEventListener("click", async () => {
             try {

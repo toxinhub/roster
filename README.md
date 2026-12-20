@@ -2,7 +2,7 @@
 
 A responsive duty-roster website for the CCTV · PJL team, designed for quick access on mobile and desktop.
 
-**Live site:** https://toxinhub.github.io/roster/
+**Live site:** https://roster-bps.pages.dev/
 
 ## Features
 
@@ -11,6 +11,12 @@ A responsive duty-roster website for the CCTV · PJL team, designed for quick ac
 - Use the roster on mobile phones, tablets, and desktop screens.
 - Manage roster entries through a separate admin interface.
 - Review changes before saving and download a JSON copy when needed.
+
+## Android app (PWA)
+
+The Cloudflare Pages site can be installed on supported Android browsers as **CCTV · PJL**. Open `https://roster-bps.pages.dev/` in Chrome and use the browser's **Install app** option (or the in-page Install control when offered). Public roster and Admin remain separate routes inside the same installed app.
+
+The service worker caches only the offline information page and approved static shell assets. It never caches `/api/` responses, login/session traffic, or Admin data. Roster viewing and all administrative actions require a live connection. The app shell does not expose a stale roster when offline.
 
 ## Shift reference
 
@@ -26,7 +32,7 @@ Times use the Dhaka time zone.
 
 ## Using the site
 
-1. Open the [live roster](https://toxinhub.github.io/roster/).
+1. Open the [live roster](https://roster-bps.pages.dev/).
 2. Enter the site password when prompted.
 3. Navigate to the month you want to view.
 4. For roster updates, use the authorized admin interface and save changes after reviewing them.

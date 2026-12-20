@@ -1,9 +1,12 @@
 // Pages Functions catch-all API proxy. The upstream Worker remains the
 // authority for authentication and Admin write-origin restrictions.
 const UPSTREAM_ORIGIN = "https://empty-block-84d1.toxinmoy.workers.dev";
-const PREVIEW_HOST = "fix-roster-data-integrity.roster-bps.pages.dev";
-// This legacy preview origin is already allowlisted by the deployed Worker,
-// but is intentionally absent from ADMIN_WRITE_ORIGINS.
+const READ_ONLY_PREVIEW_HOSTS = new Set([
+  "fix-roster-data-integrity.roster-bps.pages.dev",
+  "android-pwa.roster-bps.pages.dev"
+]);
+// This origin is already allowlisted by the deployed Worker, but is
+// intentionally absent from ADMIN_WRITE_ORIGINS.
 const READ_ONLY_PREVIEW_ORIGIN = "https://dc30fdd7.roster-bps.pages.dev";
 const ALLOWED_METHODS = new Set(["GET", "HEAD", "POST", "OPTIONS"]);
 
@@ -13,7 +16,7 @@ export async function onRequest({ request }) {
   }
 
   const incoming = new URL(request.url);
-  const isReadOnlyPreview = incoming.hostname === PREVIEW_HOST;
+  const isReadOnlyPreview = READ_ONLY_PREVIEW_HOSTS.has(incoming.hostname);
   const headers = new Headers(request.headers);
   const browserOrigin = headers.get("Origin") || "";
 
@@ -26,8 +29,8 @@ export async function onRequest({ request }) {
   headers.delete("host");
   headers.delete("content-length");
 
-  // Map only this preview host to an already-allowlisted read-only identity.
-  // The upstream Worker still rejects all writes from this origin.
+  // Map only these exact preview hosts to an already-allowlisted read-only
+  // identity. The upstream Worker still rejects all Admin writes from them.
   if (isReadOnlyPreview) {
     headers.set("Origin", READ_ONLY_PREVIEW_ORIGIN);
   } else if (!headers.has("Origin")) {

@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/pwa.css">
 <script src="api-config.js?v=20261013-connection-check-1"></script>
 <script src="api-client.js?v=20261013-connection-check-1"></script>
 <script src="auth.js?v=20261013-connection-check-1"></script>
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261124-responsive-skeleton-2">
+<link rel="stylesheet" href="style.css?v=20261220-flat-controls-3">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -21,8 +26,8 @@
     </a>
     <div class="top-actions">
       <span class="status-live"><i></i> LIVE BOARD</span>
-      <button class="icon-btn" id="theme" aria-label="ইঙ্ক মোডে পরিবর্তন" title="Ink Mode">☀</button>
-      <a class="admin-link" href="admin.html">Admin ↗</a>
+      <button class="icon-btn" id="theme" aria-label="ইঙ্ক মোডে পরিবর্তন" title="Ink Mode" aria-pressed="false"><svg class="ui-icon theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.4A8.55 8.55 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z"/><path d="M16.5 3.2v3.1m-1.55-1.55h3.1"/></svg></button>
+      <a class="admin-link" href="admin.html"><span class="admin-emoji" aria-hidden="true">🛠️</span><span>Admin Panel</span></a>
     </div>
   </header>
 
@@ -104,7 +109,7 @@ const timeLabel=d=>{
 function applyTheme(){
   const inkMode=localStorage.getItem('roster-display-mode')==='ink';
   document.body.classList.toggle('ink-mode',inkMode);
-  $('theme').textContent=inkMode?'☀':'☀';
+  $('theme').innerHTML=inkMode?"<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42\"/></svg>":"<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.7 8.7 0 1 0 20.4 15.2Z\"/></svg>";
   $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে পরিবর্তন':'ইঙ্ক মোডে পরিবর্তন');
   $('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');
 }
@@ -711,5 +716,6 @@ setInterval(()=>{ refreshCurrentSchedule(); },30000);
   },{passive:false});
 })();
 </script>
+<script src="/pwa.js" defer></script>
 </body>
 </html>

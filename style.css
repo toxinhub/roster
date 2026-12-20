@@ -7450,3 +7450,264 @@ html body .legend .today-duty-indicator i:nth-child(3){animation-delay:.56s;}
 
 /* Distinguish dates carried into the next calendar month. */
 .month-spillover-label{display:block;margin-top:2px;font-size:9px;font-weight:650;line-height:1.1;opacity:.78;letter-spacing:0}
+
+
+/* Header control polish: matched iconography, spacing and touch targets. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  min-height:38px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  box-sizing:border-box!important;padding:7px 11px!important;border:1px solid var(--line-strong,#d4dbe1)!important;border-radius:11px!important;
+  background:rgba(255,255,255,.72)!important;color:var(--ink,#17202a)!important;font-family:inherit!important;font-size:12px!important;font-weight:700!important;line-height:1.1!important;
+  text-decoration:none!important;white-space:nowrap!important;box-shadow:0 2px 8px rgba(16,24,40,.06),inset 0 1px 0 rgba(255,255,255,.75)!important;
+}
+html body .topbar .top-actions .icon-btn#theme{width:40px!important;min-width:40px!important;padding:0!important;color:#8a6a36!important}
+html body .topbar .top-actions .admin-link{border-color:rgba(40,123,105,.28)!important;background:rgba(40,123,105,.08)!important;color:#246b5d!important}
+html body .topbar .top-actions .back{color:#246b5d!important}
+html body .topbar .top-actions .roster-auth-logout{border-color:rgba(190,75,75,.27)!important;background:rgba(190,75,75,.07)!important;color:#a84343!important}
+html body .topbar .top-actions .ui-icon{width:17px!important;height:17px!important;flex:0 0 17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html body .topbar .brand-icon .ui-icon{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important}
+html body.ink-mode .topbar .top-actions .icon-btn#theme,
+html body.ink-mode .topbar .top-actions .admin-link,
+html body.ink-mode .topbar .top-actions .back,
+html body.ink-mode .topbar .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075)!important;border-color:rgba(220,232,236,.22)!important;color:#edf4f5!important;
+}
+html body.ink-mode .topbar .top-actions .admin-link{color:#a8dfcf!important;border-color:rgba(131,201,179,.3)!important}
+html body.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important;border-color:rgba(255,150,140,.3)!important}
+html body.admin-page.ink-mode .topbar .brand-icon{color:#a8dfcf!important}
+html body.admin-page .top-actions .back,html body.admin-page .top-actions .roster-auth-logout{font-size:11px!important}
+@media(max-width:520px){
+ html body .topbar .top-actions{gap:6px!important}
+ html body .topbar .top-actions .icon-btn#theme,
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{min-height:36px!important;padding:6px 8px!important;font-size:10px!important}
+ html body .topbar .top-actions .icon-btn#theme{width:38px!important;min-width:38px!important}
+ html body .topbar .top-actions .ui-icon{width:16px!important;height:16px!important;flex-basis:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body .topbar .top-actions .icon-btn#theme,
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{transition:none!important}
+}
+
+
+/* Admin dark-mode header: keep the same neutral glass control language. */
+html body.admin-page.ink-mode .topbar .top-actions .icon-btn#theme,
+html body.admin-page.ink-mode .topbar .top-actions .back,
+html body.admin-page.ink-mode .topbar .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075)!important;
+  color:#edf4f5!important;
+  border-color:rgba(220,232,236,.22)!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+html body.admin-page.ink-mode .topbar .top-actions .icon-btn#theme{color:#f2d49b!important}
+html body.admin-page.ink-mode .topbar .top-actions .back{color:#a8dfcf!important}
+html body.admin-page.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important;border-color:rgba(255,150,140,.3)!important}
+html body.admin-page.ink-mode .topbar .brand-icon{color:#a8dfcf!important}
+@media(max-width:420px){
+  html body .topbar{flex-wrap:wrap!important;row-gap:7px!important}
+  html body .topbar .top-actions{margin-left:auto!important;flex-wrap:wrap!important}
+}
+
+
+/* Refined header controls: icon-first mobile, labeled desktop. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  min-height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  box-sizing:border-box!important;padding:8px 12px!important;border:1px solid var(--line-strong,#d4dbe1)!important;border-radius:13px!important;
+  background:rgba(255,255,255,.72)!important;color:var(--ink,#17202a)!important;
+  font-family:inherit!important;font-size:12px!important;font-weight:750!important;line-height:1.1!important;
+  text-decoration:none!important;white-space:nowrap!important;
+  box-shadow:0 3px 10px rgba(16,24,40,.065),inset 0 1px 0 rgba(255,255,255,.8)!important;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease!important;
+  -webkit-tap-highlight-color:transparent;
+}
+html body .topbar .top-actions .icon-btn#theme{width:42px!important;min-width:42px!important;padding:0!important;color:#b47b19!important;border-color:rgba(196,145,55,.3)!important;background:linear-gradient(145deg,rgba(255,248,226,.96),rgba(255,255,255,.76))!important}
+html body .topbar .top-actions .admin-link{border-color:rgba(40,123,105,.28)!important;background:rgba(40,123,105,.08)!important;color:#246b5d!important}
+html body .topbar .top-actions .back{color:#246b5d!important}
+html body .topbar .top-actions .roster-auth-logout{border-color:rgba(190,75,75,.27)!important;background:rgba(190,75,75,.07)!important;color:#a84343!important}
+html body .topbar .top-actions .ui-icon{width:19px!important;height:19px!important;flex:0 0 19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html body .topbar .top-actions .theme-icon{width:21px!important;height:21px!important;flex-basis:21px!important;stroke-width:1.75!important}
+html body .topbar .top-actions .theme-icon-sun{filter:drop-shadow(0 1px 2px rgba(210,151,43,.22))}
+html body .topbar .top-actions .theme-icon-moon{filter:drop-shadow(0 1px 2px rgba(100,130,190,.22))}
+html body .topbar .top-actions .admin-emoji{display:inline-flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:18px;line-height:1}
+html body .topbar .brand-icon .admin-emoji{font-size:20px}
+html body.ink-mode .topbar .top-actions .icon-btn#theme,
+html body.ink-mode .topbar .top-actions .admin-link,
+html body.ink-mode .topbar .top-actions .back,
+html body.ink-mode .topbar .top-actions .roster-auth-logout{
+  background:rgba(255,255,255,.075)!important;border-color:rgba(220,232,236,.22)!important;color:#edf4f5!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+html body.ink-mode .topbar .top-actions .icon-btn#theme{color:#f5d28a!important;border-color:rgba(245,210,138,.3)!important;background:linear-gradient(145deg,rgba(76,62,37,.55),rgba(255,255,255,.055))!important}
+html body.ink-mode .topbar .top-actions .admin-link{color:#a8dfcf!important;border-color:rgba(131,201,179,.3)!important;background:rgba(131,201,179,.09)!important}
+html body.ink-mode .topbar .top-actions .back{color:#a8dfcf!important}
+html body.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important;border-color:rgba(255,150,140,.3)!important;background:rgba(210,90,80,.09)!important}
+html body.admin-page.ink-mode .topbar .brand-icon{color:#a8dfcf!important}
+html body .topbar .top-actions .icon-btn#theme:active,
+html body .topbar .top-actions .admin-link:active,
+html body .topbar .top-actions .back:active,
+html body .topbar .top-actions .roster-auth-logout:active{transform:scale(.96)!important}
+@media(max-width:600px){
+ html body .topbar .top-actions .admin-link span,
+ html body .topbar .top-actions .back span,
+ html body .topbar .top-actions .roster-auth-logout span{display:none!important}
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;border-radius:12px!important}
+ html body .topbar .top-actions .icon-btn#theme{width:40px!important;min-width:40px!important;height:40px!important}
+ html body .topbar .top-actions .ui-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
+ html body .topbar .top-actions .admin-emoji{font-size:19px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body .topbar .top-actions .icon-btn#theme,
+ html body .topbar .top-actions .admin-link,
+ html body .topbar .top-actions .back,
+ html body .topbar .top-actions .roster-auth-logout{transition:none!important}
+}
+
+
+/* Flat header controls: icon remains visible; interaction is a simple press. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  text-decoration:none!important;
+  transition:transform .12s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions .admin-link:hover,
+html body .topbar .top-actions .back:hover,
+html body .topbar .top-actions .roster-auth-logout:hover,
+html body .topbar .top-actions .icon-btn#theme:hover{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+html body .topbar .top-actions .admin-link:active,
+html body .topbar .top-actions .back:active,
+html body .topbar .top-actions .roster-auth-logout:active,
+html body .topbar .top-actions .icon-btn#theme:active{
+  transform:translateY(2px)!important;
+}
+html body .topbar .top-actions .theme-icon,
+html body .topbar .top-actions .theme-icon-moon,
+html body .topbar .top-actions .theme-icon-sun{
+  filter:none!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions .admin-link span:not(.admin-emoji),
+  html body .topbar .top-actions .back span,
+  html body .topbar .top-actions .roster-auth-logout span{
+    display:none!important;
+  }
+  html body .topbar .top-actions .admin-link .admin-emoji{
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    font-size:20px!important;
+    line-height:1!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar .top-actions .icon-btn#theme,
+  html body .topbar .top-actions .admin-link,
+  html body .topbar .top-actions .back,
+  html body .topbar .top-actions .roster-auth-logout{
+    transition:none!important;
+  }
+}
+
+
+/* Final header-control system: flat, high-contrast, no hover treatment. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  box-sizing:border-box!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+  filter:none!important;
+  text-decoration:none!important;
+  transition:transform .12s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions .icon-btn#theme{color:#795400!important}
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back{color:#17634f!important}
+html body .topbar .top-actions .roster-auth-logout{color:#a33131!important}
+html body.ink-mode .topbar .top-actions .icon-btn#theme{color:#f3d28a!important}
+html body.ink-mode .topbar .top-actions .admin-link,
+html body.ink-mode .topbar .top-actions .back{color:#9fe3cd!important}
+html body.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important}
+
+/* Use a generated emoji glyph so older span-hiding rules cannot hide Admin. */
+html body .topbar .top-actions .admin-link .admin-emoji{display:none!important}
+html body .topbar .top-actions .admin-link::before{
+  content:"🛠️"!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-size:20px!important;
+  line-height:1!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions .admin-link:hover,
+html body .topbar .top-actions .back:hover,
+html body .topbar .top-actions .roster-auth-logout:hover,
+html body .topbar .top-actions .icon-btn#theme:hover{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
+}
+html body .topbar .top-actions .admin-link:active,
+html body .topbar .top-actions .back:active,
+html body .topbar .top-actions .roster-auth-logout:active,
+html body .topbar .top-actions .icon-btn#theme:active{
+  transform:translateY(2px)!important;
+}
+html body .topbar .top-actions .admin-link:focus-visible,
+html body .topbar .top-actions .back:focus-visible,
+html body .topbar .top-actions .roster-auth-logout:focus-visible,
+html body .topbar .top-actions .icon-btn#theme:focus-visible{
+  outline:2px solid currentColor!important;
+  outline-offset:3px!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions .admin-link{
+    width:40px!important;min-width:40px!important;height:40px!important;
+    padding:0!important;gap:0!important;
+  }
+  html body .topbar .top-actions .admin-link::before{
+    font-size:21px!important;
+  }
+  html body .topbar .top-actions .admin-link span:not(.admin-emoji),
+  html body .topbar .top-actions .back span,
+  html body .topbar .top-actions .roster-auth-logout span{
+    display:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar .top-actions .icon-btn#theme,
+  html body .topbar .top-actions .admin-link,
+  html body .topbar .top-actions .back,
+  html body .topbar .top-actions .roster-auth-logout{transition:none!important}
+}
