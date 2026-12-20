@@ -7628,3 +7628,86 @@ html body .topbar .top-actions .theme-icon-sun{
     transition:none!important;
   }
 }
+
+
+/* Final header-control system: flat, high-contrast, no hover treatment. */
+html body .topbar .top-actions .icon-btn#theme,
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back,
+html body .topbar .top-actions .roster-auth-logout{
+  box-sizing:border-box!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+  filter:none!important;
+  text-decoration:none!important;
+  transition:transform .12s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions .icon-btn#theme{color:#795400!important}
+html body .topbar .top-actions .admin-link,
+html body .topbar .top-actions .back{color:#17634f!important}
+html body .topbar .top-actions .roster-auth-logout{color:#a33131!important}
+html body.ink-mode .topbar .top-actions .icon-btn#theme{color:#f3d28a!important}
+html body.ink-mode .topbar .top-actions .admin-link,
+html body.ink-mode .topbar .top-actions .back{color:#9fe3cd!important}
+html body.ink-mode .topbar .top-actions .roster-auth-logout{color:#ffb5ad!important}
+
+/* Use a generated emoji glyph so older span-hiding rules cannot hide Admin. */
+html body .topbar .top-actions .admin-link .admin-emoji{display:none!important}
+html body .topbar .top-actions .admin-link::before{
+  content:"🛠️"!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-size:20px!important;
+  line-height:1!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions .admin-link:hover,
+html body .topbar .top-actions .back:hover,
+html body .topbar .top-actions .roster-auth-logout:hover,
+html body .topbar .top-actions .icon-btn#theme:hover{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
+}
+html body .topbar .top-actions .admin-link:active,
+html body .topbar .top-actions .back:active,
+html body .topbar .top-actions .roster-auth-logout:active,
+html body .topbar .top-actions .icon-btn#theme:active{
+  transform:translateY(2px)!important;
+}
+html body .topbar .top-actions .admin-link:focus-visible,
+html body .topbar .top-actions .back:focus-visible,
+html body .topbar .top-actions .roster-auth-logout:focus-visible,
+html body .topbar .top-actions .icon-btn#theme:focus-visible{
+  outline:2px solid currentColor!important;
+  outline-offset:3px!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions .admin-link{
+    width:40px!important;min-width:40px!important;height:40px!important;
+    padding:0!important;gap:0!important;
+  }
+  html body .topbar .top-actions .admin-link::before{
+    font-size:21px!important;
+  }
+  html body .topbar .top-actions .admin-link span:not(.admin-emoji),
+  html body .topbar .top-actions .back span,
+  html body .topbar .top-actions .roster-auth-logout span{
+    display:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar .top-actions .icon-btn#theme,
+  html body .topbar .top-actions .admin-link,
+  html body .topbar .top-actions .back,
+  html body .topbar .top-actions .roster-auth-logout{transition:none!important}
+}
