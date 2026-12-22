@@ -187,10 +187,7 @@ test("test push is admin-only and broadcasts to registered devices", async () =>
   const denied = await call(env, "/api/admin/push/test", { method: "POST", token: siteToken, body: {} });
   assert.equal(denied.status, 401);
   const adminToken = await login(env, "admin-test-password");
-  const subscription = {
-    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
-    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
-  };
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
   const siteToken2 = await login(env, "site-test-password", "203.0.113.11");
   await call(env, "/api/push/subscribe", { method: "POST", token: siteToken2, body: subscription });
   const sent = await call(env, "/api/admin/push/test", { method: "POST", token: adminToken, body: {} });
@@ -203,10 +200,7 @@ test("meaningful roster save queues one push; metadata-only save does not", asyn
   context.webpush.sent.length = 0;
   const { env } = makeEnv();
   const adminToken = await login(env, "admin-test-password");
-  const subscription = {
-    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
-    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
-  };
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
   const siteToken = await login(env, "site-test-password", "203.0.113.12");
   await call(env, "/api/push/subscribe", { method: "POST", token: siteToken, body: subscription });
   const first = sampleRoster();
