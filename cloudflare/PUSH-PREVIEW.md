@@ -1,30 +1,53 @@
 # Push Notification Preview Worker
 
-This configuration is deliberately separate from the production Worker.
+This configuration is isolated from the production Worker.
 
 - Worker name: `roster-push-preview`
+- Worker URL: `https://roster-push-preview.toxinmoy.workers.dev`
+- Pages branch alias: `https://push-notifications.roster-bps.pages.dev`
 - Roster KV: `roster-push-preview-data` (isolated)
 - Subscription KV: `roster-push-preview-subscriptions` (isolated)
-- No production KV or Durable Object binding is used.
-- Only the Pages branch origin `https://push-notifications.roster-bps.pages.dev` is allowed to read/write this preview Worker.
+- No production roster KV or Durable Object binding is used.
+- Only the Pages branch alias above is allowed to use this Preview Worker.
+
+The Preview Worker has been deployed and its weekly reminder trigger is set to Thursday at 18:00 Bangladesh time (12:00 UTC). The Pages branch API proxy routes this branch alias to the Preview Worker; `api-config.js` remains same-origin and does not contain a Worker secret or hard-coded production API URL.
 
 ## Required Worker secrets
 
-Set these in the preview Worker only. Do not paste secret values into GitHub or chat:
+The Worker is intentionally not ready for login or Push delivery until these values are configured in the Cloudflare dashboard. Open **Workers & Pages → roster-push-preview → Settings → Variables and Secrets** and add the following as Secret Text values.
 
-- `SITE_PASSWORD` — preview-only site password
-- `ADMIN_PASSWORD` — different preview-only admin password
-- `SESSION_SECRET` — random secret, at least 32 characters
-- `VAPID_PUBLIC_KEY`
-- `VAPID_PRIVATE_KEY`
-- `VAPID_SUBJECT` — an HTTPS contact URL or mailto address
+- `SITE_PASSWORD` — use the exact existing main roster site password.
+- `ADMIN_PASSWORD` — use the exact existing admin password.
+- `SESSION_SECRET` — a separate random infrastructure secret of at least 32 characters. This is not a user-facing password.
+- `VAPID_PUBLIC_KEY` — public key from the VAPID key pair.
+- `VAPID_PRIVATE_KEY` — private key from the same pair; keep it secret.
+- `VAPID_SUBJECT` — use `https://roster-bps.pages.dev/`.
 
-Use the same existing site password and admin password that the roster already uses. Do not create or introduce any new user-facing password for Push or Preview. Configure those existing password values as secrets on the isolated preview Worker only; this does not change the production Worker. The preview still needs its own independent SESSION_SECRET (random, at least 32 characters), because session-signing secrets are infrastructure credentials rather than a user password.
+**Do not create a new site password or a new admin password.** Reuse the two existing passwords only in the isolated Preview Worker settings. Do not paste passwords or private keys into GitHub, this chat, or source files.
 
-## Deploy from the `cloudflare` directory
+To generate a VAPID key pair locally, run:
+
+```sh
+npx --yes web-push generate-vapid-keys --json
+```
+
+Copy the generated public and private keys directly into the corresponding Preview Worker Secret Text fields. Do not commit the generated output. Generate a separate random value for `SESSION_SECRET`; do not reuse either login password.
+
+## Preview behaviour
+
+- Push controls appear only after the site is installed as a PWA and the user is authenticated.
+- Notification permission is requested separately; installation alone does not grant permission.
+- The notification click opens the same site. If the session has expired, the user logs in with the existing main site password.
+- The Admin panel provides a test notification and an emergency announcement form. Both use the existing admin authentication.
+- A weekly reminder is scheduled for Thursday at 18:00 Bangladesh time. Roster changes are sent after a meaningful saved roster change; metadata-only saves do not trigger a push.
+- The service worker does not cache roster data, login sessions, or API responses. Offline roster viewing is not enabled.
+
+## Local deploy command
+
+The Preview Worker is already deployed through the Cloudflare API. For a later code update, run this from the `cloudflare` directory:
 
 ```sh
 npx wrangler deploy --config wrangler.preview.toml
 ```
 
-The Pages preview's `api-config.js` must point to the preview Worker URL before browser testing. Do not change the production `api-config.js` or production Worker.
+Do not deploy the production Worker or merge the Draft PR until the Preview login, install, subscription, test notification, announcement, and weekly reminder flow have been verified.
