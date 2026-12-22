@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style id="critical-roster-loading">html.roster-loading .topbar .admin-link{visibility:hidden!important;opacity:0!important;pointer-events:none!important}</style>
+<style id="critical-roster-loading">
+html.roster-loading .topbar .admin-link,
+html.pull-refreshing .topbar .admin-link,
+html.page-leaving .topbar .admin-link{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+</style>
+<script>
+(()=> {
+  let startY=0, pulling=false, clearTimer=0;
+  document.addEventListener('touchstart',e=>{if(window.scrollY<=1&&e.touches&&e.touches.length===1){startY=e.touches[0].clientY;pulling=true}else pulling=false},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(!pulling||!e.touches?.length)return;if(e.touches[0].clientY-startY>8){document.documentElement.classList.add('pull-refreshing');clearTimeout(clearTimer);clearTimer=setTimeout(()=>document.documentElement.classList.remove('pull-refreshing'),2600)}},{passive:true,capture:true});
+  const finish=()=>{pulling=false;clearTimeout(clearTimer);clearTimer=setTimeout(()=>document.documentElement.classList.remove('pull-refreshing'),700)};
+  document.addEventListener('touchend',finish,{passive:true,capture:true});
+  document.addEventListener('touchcancel',finish,{passive:true,capture:true});
+  window.addEventListener('pagehide',()=>document.documentElement.classList.add('page-leaving'));
+  window.addEventListener('pageshow',()=>document.documentElement.classList.remove('page-leaving','pull-refreshing'));
+})();
+</script>
 <meta name="theme-color" content="#101828">
 <script src="api-config.js?v=20261013-connection-check-1"></script>
 <script src="api-client.js?v=20261013-connection-check-1"></script>
@@ -11,7 +27,7 @@
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-roster-first-paint-v2">
+<link rel="stylesheet" href="style.css?v=20261222-skeleton-refresh-v3">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -48,13 +64,13 @@
         <div>
           <h2 id="duty-roster-title"><span aria-hidden="true">|</span> ডিউটি রোস্টার</h2>
         </div>
-        <div id="legend" class="legend"></div>
+        <div id="legend" class="legend" aria-label="শিফট লেজেন্ড"><span class="legend-skeleton"></span><span class="legend-skeleton"></span><span class="legend-skeleton"></span><span class="legend-skeleton"></span></div>
       </div>
-      <div class="roster-wrap" id="roster"></div>
+      <div class="roster-wrap" id="roster" aria-busy="true"><div class="roster-skeleton" role="status" aria-label="রোস্টার লোড হচ্ছে"><div class="skeleton-grid-head"><i></i><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="skeleton-person-row"><div class="skeleton-person"><i></i><i></i></div><div class="skeleton-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
     </section>
 
     <section class="next-duty" aria-label="পরবর্তী ডিউটি">
-      <div id="next-duty" class="next-duty-list"></div>
+      <div id="next-duty" class="next-duty-list" aria-busy="true"><div class="next-skeleton"><i></i><i></i><i></i></div></div>
     </section>
   </main>
 <footer class="site-footer" aria-label="Project note">
