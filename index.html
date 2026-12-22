@@ -105,7 +105,7 @@ function applyTheme(){
   const inkMode=localStorage.getItem('roster-display-mode')==='ink';
   document.body.classList.toggle('ink-mode',inkMode);
   $('theme').innerHTML=inkMode
-    ? ''<span class="theme-emoji" aria-hidden="true">🌚</span>'
+    ? '<span class="theme-emoji" aria-hidden="true">🌚</span>'
     : '<span class="theme-emoji" aria-hidden="true">🌝</span>';
   $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে পরিবর্তন':'ইঙ্ক মোডে পরিবর্তন');
   $('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');
