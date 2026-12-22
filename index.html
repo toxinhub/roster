@@ -456,12 +456,6 @@ function render(){
     '</div>';
   }).join('');
 
-  if(firstRosterRender){
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      $('roster').classList.add('staggered-in');
-    }));
-  }
-
   const nextInfo=people.map(p=>{
     const shifts=p.shifts||[];
     const current=todayIndex>=0 ? (shifts[todayIndex]||'OFF') : 'OFF';
