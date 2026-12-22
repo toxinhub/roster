@@ -17,7 +17,15 @@ const context = {
   URL,
   crypto: webcrypto,
   btoa,
-  atob
+  atob,
+  webpush: {
+    sent: [],
+    setVapidDetails() {},
+    async sendNotification(subscription, payload) {
+      this.sent.push({ subscription, payload });
+      return { statusCode: 201 };
+    }
+  }
 };
 const normalized = source
   .replace(/^import .*?;\s*/s, "")
@@ -67,8 +75,10 @@ function makeEnv() {
     createArchive: coordinator.createArchive.bind(coordinator),
     listArchives: coordinator.listArchives.bind(coordinator)
   };
+  const pushKv = new MemoryKV();
   return {
     kv,
+    pushKv,
     env: {
       SITE_PASSWORD: "site-test-password",
       ADMIN_PASSWORD: "admin-test-password",
@@ -76,6 +86,10 @@ function makeEnv() {
       ALLOWED_ORIGINS: PROD + "," + PREVIEW,
       ADMIN_WRITE_ORIGINS: PROD,
       REQUIRE_COORDINATOR: "true",
+      VAPID_PUBLIC_KEY: "test-public-key",
+      VAPID_PRIVATE_KEY: "test-private-key",
+      VAPID_SUBJECT: "mailto:roster@example.test",
+      PUSH_SUBSCRIPTIONS: pushKv,
       ROSTER_DATA: kv,
       ROSTER_COORDINATOR: { getByName: () => stub }
     }
@@ -108,7 +122,10 @@ async function call(env, path, options = {}) {
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
   });
-  return worker.fetch(request, env);
+  const pending = [];
+  const response = await worker.fetch(request, env, { waitUntil: promise => pending.push(promise) });
+  await Promise.all(pending);
+  return response;
 }
 
 async function login(env, password, ip = "203.0.113.10") {
@@ -122,6 +139,67 @@ async function login(env, password, ip = "203.0.113.10") {
   assert.equal(payload.ok, true);
   return payload.token;
 }
+
+
+test("push subscription requires a valid site session and stores a validated endpoint", async () => {
+  const { env, pushKv } = makeEnv();
+  const denied = await call(env, "/api/push/subscribe", {
+    method: "POST",
+    body: { endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) } }
+  });
+  assert.equal(denied.status, 401);
+  const token = await login(env, "site-test-password");
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
+    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
+  };
+  const saved = await call(env, "/api/push/subscribe", { method: "POST", token, body: subscription });
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json()).ok, true);
+  const entries = await pushKv.list({ prefix: "sub:" });
+  assert.equal(entries.keys.length, 1);
+});
+
+test("test push is admin-only and broadcasts to registered devices", async () => {
+  const { env } = makeEnv();
+  const siteToken = await login(env, "site-test-password");
+  const denied = await call(env, "/api/admin/push/test", { method: "POST", token: siteToken, body: {} });
+  assert.equal(denied.status, 401);
+  const adminToken = await login(env, "admin-test-password");
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
+    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
+  };
+  const siteToken2 = await login(env, "site-test-password", "203.0.113.11");
+  await call(env, "/api/push/subscribe", { method: "POST", token: siteToken2, body: subscription });
+  const sent = await call(env, "/api/admin/push/test", { method: "POST", token: adminToken, body: {} });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).sent, 1);
+  assert.equal(context.webpush.sent.length, 1);
+});
+
+test("meaningful roster save queues one push; metadata-only save does not", async () => {
+  const { env } = makeEnv();
+  const adminToken = await login(env, "admin-test-password");
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
+    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
+  };
+  const siteToken = await login(env, "site-test-password", "203.0.113.12");
+  await call(env, "/api/push/subscribe", { method: "POST", token: siteToken, body: subscription });
+  const first = sampleRoster();
+  const initial = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken, body: { data: first, expectedUpdatedAt: null }
+  });
+  assert.equal(initial.status, 200);
+  assert.equal(context.webpush.sent.length, 1);
+  const metadataOnly = sampleRoster({ updatedAt: "2026-11-24T12:30:00.000Z" });
+  const second = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken, body: { data: metadataOnly, expectedUpdatedAt: first.updatedAt }
+  });
+  assert.equal(second.status, 200);
+  assert.equal(context.webpush.sent.length, 1);
+});
 
 test("site role cannot write to the admin save endpoint", async () => {
   const { env } = makeEnv();
