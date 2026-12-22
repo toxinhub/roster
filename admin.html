@@ -1316,7 +1316,7 @@ body.admin-page.ink-mode .editor-skeleton::after{
     let toastTimer=0;
     function toast(message,error=false){const t=$('toast');t.textContent=message;t.className='toast show'+(error?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.className='toast';},3500);}
     function applyTheme(){let inkMode=false;try{inkMode=localStorage.getItem('roster-display-mode')==='ink';}catch{}
-      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML=''<span class="theme-emoji" aria-hidden="true">'+(inkMode?'🌚':'🌝')+'</span>'';
+      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML='<span class="theme-emoji" aria-hidden="true">'+(inkMode?'🌚':'🌝')+'</span>';
       $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে যান':'ইঙ্ক মোডে যান');$('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');$('theme').setAttribute('aria-pressed',String(inkMode));
     }
     function syncMonth() {
