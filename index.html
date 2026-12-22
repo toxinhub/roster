@@ -456,6 +456,13 @@ function render(){
     '</div>';
   }).join('');
 
+  $('roster').setAttribute('aria-busy','false');
+  $('roster').innerHTML=
+    '<div class="day-grid">'+
+      '<div class="person-head" aria-label="CCTV">📹</div>'+
+      '<div class="days" style="'+gridStyle+'">'+head+'</div>'+
+    '</div>'+rows;
+
   const nextInfo=people.map(p=>{
     const shifts=p.shifts||[];
     const current=todayIndex>=0 ? (shifts[todayIndex]||'OFF') : 'OFF';
