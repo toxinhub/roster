@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn">
+<html lang="bn" class="roster-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,7 +10,7 @@
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-theme-focus-clean">
+<link rel="stylesheet" href="style.css?v=20261222-roster-first-paint">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -178,6 +178,7 @@ async function load(){
     }
   }catch{
     toast('রোস্টার লোড করা যায়নি',true);
+    document.documentElement.classList.remove('roster-loading');
   }finally{
     // Keep the initial skeleton on screen long enough to be perceived.
     const remaining=420-(performance.now()-loadingStartedAt);
@@ -466,6 +467,9 @@ function render(){
       '<div class="person-head" aria-label="CCTV">📹</div>'+
       '<div class="days" style="'+gridStyle+'">'+head+'</div>'+
     '</div>'+rows;
+
+  // Reveal the Admin shortcut only after the first roster render is ready.
+  document.documentElement.classList.remove('roster-loading');
 
   if(firstRosterRender){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
