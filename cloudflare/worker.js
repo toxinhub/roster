@@ -673,6 +673,25 @@ async function handler(request, env, ctx) {
     });
     return json({ ok: true, ...result });
   }
+  if (path === "/api/admin/push/announce" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 2048); } catch (error) { return jsonBodyError(error); }
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const message = typeof body?.body === "string" ? body.body.trim() : "";
+    if (title.length < 2 || title.length > 90 || message.length < 2 || message.length > 180) {
+      return json({ error: "INVALID_ANNOUNCEMENT" }, 400);
+    }
+    const result = await sendPushToAll(env, {
+      title,
+      body: message,
+      tag: "roster-announcement-" + Date.now(),
+      url: "/"
+    });
+    return json({ ok: true, ...result });
+  }
 
   if (path === "/api/session" && request.method === "GET") {
     const session = await getSession(request, env, store);
@@ -764,5 +783,24 @@ export default {
     } catch {
       return withCors(json({ error: "INTERNAL_ERROR" }, 500), cors);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    if (!pushConfigured(env)) return;
+    const store = dataStore(env);
+    const raw = await store.get("schedule");
+    if (!raw) return;
+    const scheduledAt = new Date(controller?.scheduledTime || Date.now());
+    const localDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(scheduledAt);
+    const marker = "event:weekly-reminder:" + localDate;
+    if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
+    await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 8 * 24 * 60 * 60 });
+    ctx.waitUntil(sendPushToAll(env, {
+      title: "আগামীকালের ডিউটি রিমাইন্ডার",
+      body: "আগামীকাল নতুন সাপ্তাহিক ডিউটি শুরু হবে। রোস্টার দেখে নিন।",
+      tag: marker,
+      url: "/"
+    }).catch(() => undefined));
   }
 };
