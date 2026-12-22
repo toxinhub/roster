@@ -7684,3 +7684,22 @@ html body .topbar .top-actions > .roster-auth-logout:focus-visible{
     padding:0!important;
   }
 }
+
+
+/* Half-tone theme switch icon — same symbol in both themes. */
+html body .topbar .top-actions > .icon-btn#theme .theme-icon{
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+}
+html body .topbar .top-actions > .icon-btn#theme .theme-icon-fill{
+  fill:currentColor!important;
+  stroke:currentColor!important;
+  stroke-width:1.2!important;
+}
+html body .topbar .top-actions > .icon-btn#theme{
+  color:#795400!important;
+}
+html body.ink-mode .topbar .top-actions > .icon-btn#theme{
+  color:#FFD166!important;
+}
