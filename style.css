@@ -7657,7 +7657,7 @@ html.roster-loading body .topbar .top-actions > .admin-link{
    roster grid and three-column next-duty section.
    ========================================================= */
 .intro-skeleton,.intro-meta-skeleton{display:none}
-html.roster-loading .intro>div:first-child,
+html.roster-loading .intro>div:not(.intro-skeleton):not(.intro-meta-skeleton),
 html.roster-loading .intro>.intro-meta{visibility:hidden}
 html.roster-loading .intro{position:relative;min-height:112px}
 html.roster-loading .intro-skeleton{
