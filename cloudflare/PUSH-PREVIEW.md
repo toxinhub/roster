@@ -14,7 +14,7 @@ The Preview Worker has been deployed and its weekly reminder trigger is set to T
 
 ## Required Worker secrets
 
-The Worker is intentionally not ready for login or Push delivery until these values are configured in the Cloudflare dashboard. Open **Workers & Pages → roster-push-preview → Settings → Variables and Secrets** and add the following as Secret Text values.
+The Preview Worker is currently configured with the required Secret Text values. If the Preview Worker is recreated, open **Workers & Pages → roster-push-preview → Settings → Variables and Secrets** and restore the following values.
 
 - `SITE_PASSWORD` — use the exact existing main roster site password.
 - `ADMIN_PASSWORD` — use the exact existing admin password.
@@ -50,4 +50,4 @@ The Preview Worker is already deployed through the Cloudflare API. For a later c
 npx wrangler deploy --config wrangler.preview.toml
 ```
 
-Do not deploy the production Worker or merge the Draft PR until the Preview login, install, subscription, test notification, announcement, and weekly reminder flow have been verified.
+Do not deploy the production Worker or merge the Draft PR until the roster-change notification and the Thursday reminder have also been verified end-to-end. Test notification and emergency announcement delivery have already been confirmed on the user's phone and computer.
