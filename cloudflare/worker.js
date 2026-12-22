@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import webpush from "npm:web-push@3.6.7";
 
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -55,15 +56,15 @@ export class RosterCoordinator extends DurableObject {
       if (targetMonth && await this.rosterData.get("archive:" + targetMonth)) {
         return { ok: false, error: "MONTH_ARCHIVED" };
       }
+      const currentRaw = await this.rosterData.get("schedule");
       if (enforceVersion) {
-        const currentRaw = await this.rosterData.get("schedule");
         let currentUpdatedAt = null;
         try { currentUpdatedAt = currentRaw ? (JSON.parse(currentRaw).updatedAt ?? null) : null; }
         catch { return { ok: false, error: "ROSTER_INVALID" }; }
         if (expectedUpdatedAt !== currentUpdatedAt) return { ok: false, error: "WRITE_CONFLICT" };
       }
       await this.rosterData.put("schedule", dataJson);
-      return { ok: true };
+      return { ok: true, previousDataJson: currentRaw };
     });
   }
 
@@ -363,7 +364,95 @@ function withWeekSpillover(data) {
   };
 }
 
-async function handler(request, env) {
+
+const PUSH_HOSTS = [
+  /^fcm\\.googleapis\\.com$/,
+  /(?:^|\\.)notify\\.windows\\.com$/,
+  /(?:^|\\.)push\\.apple\\.com$/,
+  /^(?:updates\\.)?push\\.services\\.mozilla\\.com$/
+];
+function pushConfigured(env) {
+  return Boolean(env.PUSH_SUBSCRIPTIONS && env.VAPID_PUBLIC_KEY &&
+    env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
+}
+function validPushSubscription(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      typeof value.endpoint !== "string" || value.endpoint.length > 2048 ||
+      !value.keys || typeof value.keys.p256dh !== "string" ||
+      typeof value.keys.auth !== "string") return false;
+  try {
+    const endpoint = new URL(value.endpoint);
+    return endpoint.protocol === "https:" &&
+      !endpoint.username && !endpoint.password &&
+      PUSH_HOSTS.some(pattern => pattern.test(endpoint.hostname)) &&
+      value.keys.p256dh.length >= 80 && value.keys.p256dh.length <= 100 &&
+      value.keys.auth.length >= 16 && value.keys.auth.length <= 64;
+  } catch { return false; }
+}
+async function sha256Hex(value) {
+  const bytes = await digest(value);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).filter(key => key !== "updatedAt").sort()
+      .map(key => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+async function sendPushToAll(env, payload) {
+  if (!pushConfigured(env)) return { sent: 0, removed: 0, skipped: true };
+  webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+  let cursor;
+  let sent = 0;
+  let removed = 0;
+  do {
+    const page = await env.PUSH_SUBSCRIPTIONS.list({ prefix: "sub:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (let i = 0; i < (page.keys || []).length; i += 20) {
+      const batch = page.keys.slice(i, i + 20);
+      const results = await Promise.all(batch.map(async item => {
+        const raw = await env.PUSH_SUBSCRIPTIONS.get(item.name);
+        if (!raw) return;
+        let subscription;
+        try { subscription = JSON.parse(raw); } catch {
+          await env.PUSH_SUBSCRIPTIONS.delete(item.name); removed++; return;
+        }
+        try {
+          await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 60, urgency: "high" });
+          sent++;
+        } catch (error) {
+          const status = Number(error?.statusCode || error?.status || 0);
+          if (status === 404 || status === 410) {
+            await env.PUSH_SUBSCRIPTIONS.delete(item.name);
+            removed++;
+          }
+        }
+      }));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+    if (!page.list_complete && !cursor) throw new Error("PUSH_LIST_INCOMPLETE");
+  } while (cursor);
+  return { sent, removed, skipped: false };
+}
+async function queueRosterPush(env, ctx, previousDataJson, nextData) {
+  if (!ctx?.waitUntil || !pushConfigured(env)) return;
+  let previous = null;
+  try { previous = previousDataJson ? JSON.parse(previousDataJson) : null; } catch {}
+  if (previous && stableJson(previous) === stableJson(nextData)) return;
+  const eventId = await sha256Hex(stableJson(nextData));
+  const marker = "event:" + eventId;
+  if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
+  await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 86400 });
+  ctx.waitUntil(sendPushToAll(env, {
+    title: previous ? "রোস্টার আপডেট হয়েছে" : "নতুন রোস্টার প্রকাশিত হয়েছে",
+    body: previous ? "ডিউটি রোস্টারে পরিবর্তন করা হয়েছে। বিস্তারিত দেখতে ট্যাপ করুন।" : "নতুন ডিউটি রোস্টার প্রকাশিত হয়েছে।",
+    tag: "roster-" + eventId.slice(0, 20),
+    url: "/"
+  }).catch(() => undefined));
+}
+
+async function handler(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!path.startsWith("/api/")) return json({ error: "NOT_FOUND" }, 404);
@@ -416,6 +505,52 @@ async function handler(request, env) {
     else await clearFailedAttempts(request, env);
     return json({ ok: true, role: isAdmin ? "admin" : "site", token: await makeToken(isAdmin ? "admin" : "site", env), expiresIn: SESSION_SECONDS });
   }
+
+  if (path === "/api/push/public-key" && request.method === "GET") {
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    return json({ publicKey: env.VAPID_PUBLIC_KEY });
+  }
+  if (path === "/api/push/subscribe" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "site")) return json({ error: "AUTH_REQUIRED" }, 401);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 8192); } catch (error) { return jsonBodyError(error); }
+    if (!validPushSubscription(body)) return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    const key = "sub:" + await sha256Hex(body.endpoint);
+    await env.PUSH_SUBSCRIPTIONS.put(key, JSON.stringify({
+      endpoint: body.endpoint,
+      keys: { p256dh: body.keys.p256dh, auth: body.keys.auth },
+      createdAt: new Date().toISOString()
+    }));
+    return json({ ok: true }, 201);
+  }
+  if (path === "/api/push/unsubscribe" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "site")) return json({ error: "AUTH_REQUIRED" }, 401);
+    if (!env.PUSH_SUBSCRIPTIONS) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 4096); } catch (error) { return jsonBodyError(error); }
+    if (typeof body?.endpoint !== "string" || body.endpoint.length > 2048) return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    let endpoint;
+    try { endpoint = new URL(body.endpoint); } catch { return json({ error: "INVALID_SUBSCRIPTION" }, 400); }
+    if (endpoint.protocol !== "https:" || !PUSH_HOSTS.some(pattern => pattern.test(endpoint.hostname))) {
+      return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    }
+    await env.PUSH_SUBSCRIPTIONS.delete("sub:" + await sha256Hex(body.endpoint));
+    return json({ ok: true });
+  }
+  if (path === "/api/admin/push/test" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    const result = await sendPushToAll(env, {
+      title: "পরীক্ষামূলক নোটিফিকেশন",
+      body: "CCTV · PJL রোস্টারের Push Notification কাজ করছে।",
+      tag: "roster-push-test",
+      url: "/"
+    });
+    return json({ ok: true, ...result });
+  }
+
   if (path === "/api/session" && request.method === "GET") {
     const session = await getSession(request, env, store);
     return session ? json({ authenticated: true, role: session.role, expiresAt: session.exp }) : json({ authenticated: false }, 401);
@@ -456,20 +591,23 @@ async function handler(request, env) {
       return json({ error: "INVALID_VERSION" }, 400);
     }
     const targetMonth = body.data.days[0].isoDate.slice(0, 7);
+    let previousDataJson = null;
     if (store.saveSchedule) {
       const saved = await store.saveSchedule(JSON.stringify(body.data), enforceVersion, body.expectedUpdatedAt, targetMonth);
       if (!saved.ok) return json({ error: saved.error }, saved.error === "WRITE_CONFLICT" || saved.error === "MONTH_ARCHIVED" ? 409 : 503);
+      previousDataJson = saved.previousDataJson || null;
     } else {
       if (await store.get("archive:" + targetMonth)) return json({ error: "MONTH_ARCHIVED" }, 409);
+      previousDataJson = await store.get("schedule");
       if (enforceVersion) {
-        const currentRaw = await store.get("schedule");
         let currentUpdatedAt = null;
-        try { currentUpdatedAt = currentRaw ? (JSON.parse(currentRaw).updatedAt ?? null) : null; }
+        try { currentUpdatedAt = previousDataJson ? (JSON.parse(previousDataJson).updatedAt ?? null) : null; }
         catch { return json({ error: "ROSTER_INVALID" }, 503); }
         if (body.expectedUpdatedAt !== currentUpdatedAt) return json({ error: "WRITE_CONFLICT" }, 409);
       }
       await store.put("schedule", JSON.stringify(body.data));
     }
+    await queueRosterPush(env, ctx, previousDataJson, body.data);
     return json({ ok: true, updatedAt: body.data.updatedAt || null });
   }
   if (path === "/api/admin/archive" && request.method === "POST") {
@@ -496,10 +634,10 @@ async function handler(request, env) {
   return json({ error: "NOT_FOUND" }, 404);
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     try {
-      return withCors(await handler(request, env), cors);
+      return withCors(await handler(request, env, ctx), cors);
     } catch {
       return withCors(json({ error: "INTERNAL_ERROR" }, 500), cors);
     }
