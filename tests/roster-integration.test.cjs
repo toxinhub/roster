@@ -210,12 +210,27 @@ test("meaningful roster save queues one push; metadata-only save does not", asyn
   });
   assert.equal(initial.status, 200);
   assert.equal(sentRequests.length, 1);
-  const metadataOnly = sampleRoster({ updatedAt: "2026-11-24T12:30:00.000Z" });
+  const meaningfulChange = sampleRoster({
+    employees: [{ name: "কর্মী A", shifts: ["B"] }],
+    updatedAt: "2026-11-24T12:15:00.000Z"
+  });
+  const changed = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken,
+    body: { data: meaningfulChange, expectedUpdatedAt: first.updatedAt }
+  });
+  assert.equal(changed.status, 200);
+  assert.equal(sentRequests.length, 2);
+
+  const metadataOnly = sampleRoster({
+    employees: [{ name: "কর্মী A", shifts: ["B"] }],
+    updatedAt: "2026-11-24T12:30:00.000Z"
+  });
   const second = await call(env, "/api/admin/save", {
-    method: "POST", token: adminToken, body: { data: metadataOnly, expectedUpdatedAt: first.updatedAt }
+    method: "POST", token: adminToken,
+    body: { data: metadataOnly, expectedUpdatedAt: meaningfulChange.updatedAt }
   });
   assert.equal(second.status, 200);
-  assert.equal(sentRequests.length, 1);
+  assert.equal(sentRequests.length, 2);
 });
 
 test("site role cannot write to the admin save endpoint", async () => {
