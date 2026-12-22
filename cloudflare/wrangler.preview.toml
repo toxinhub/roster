@@ -15,3 +15,6 @@ id = "92ebbd9e34814296ac400c1bebd067bd"
 ALLOWED_ORIGINS = "https://push-notifications.roster-bps.pages.dev"
 ADMIN_WRITE_ORIGINS = "https://push-notifications.roster-bps.pages.dev"
 REQUIRE_COORDINATOR = "false"
+
+[triggers]
+crons = ["0 12 * * 4"]
