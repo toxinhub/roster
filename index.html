@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#101828">
 <script src="api-config.js?v=20261013-connection-check-1"></script>
 <script src="api-client.js?v=20261013-connection-check-1"></script>
-<script src="auth.js?v=20261222-halftone-theme-icon"></script>
+<script src="auth.js?v=20261222-moon-face-theme-icons"></script>
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-halftone-theme-icon">
+<link rel="stylesheet" href="style.css?v=20261222-moon-face-theme-icons">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -105,8 +105,8 @@ function applyTheme(){
   const inkMode=localStorage.getItem('roster-display-mode')==='ink';
   document.body.classList.toggle('ink-mode',inkMode);
   $('theme').innerHTML=inkMode
-    ? '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path class="theme-icon-fill" d="M12 3a9 9 0 0 0 0 18Z"></path></svg>'
-    : '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path class="theme-icon-fill" d="M12 3a9 9 0 0 0 0 18Z"></path></svg>';
+    ? ''<span class="theme-emoji" aria-hidden="true">🌚</span>'
+    : '<span class="theme-emoji" aria-hidden="true">🌝</span>';
   $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে পরিবর্তন':'ইঙ্ক মোডে পরিবর্তন');
   $('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');
 }
