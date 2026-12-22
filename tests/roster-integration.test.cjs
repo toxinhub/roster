@@ -244,6 +244,44 @@ test("preview-origin admin writes are denied without touching production data", 
   assert.equal(await kv.get("schedule"), null);
 });
 
+test("emergency announcement is admin-only and broadcasts a validated message", async () => {
+  sentRequests.length = 0;
+  const { env, pushKv } = await makeEnv();
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/announcement-device");
+  await pushKv.put("sub:announcement", JSON.stringify(subscription));
+  const siteToken = await login(env, "site-test-password");
+  const denied = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: siteToken, body: { title: "জরুরি", body: "পরীক্ষা" }
+  });
+  assert.equal(denied.status, 401);
+
+  const adminToken = await login(env, "admin-test-password");
+  const sent = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: adminToken, body: { title: "জরুরি ঘোষণা", body: "পরীক্ষামূলক বার্তা" }
+  });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).sent, 1);
+  assert.equal(sentRequests.length, 1);
+  assert.equal(sentRequests[0].options.headers["Content-Encoding"], "aes128gcm");
+});
+
+test("Thursday scheduled reminder broadcasts once per Bangladesh local date", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster()));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/reminder-device");
+  await pushKv.put("sub:reminder", JSON.stringify(subscription));
+  const waited = [];
+  const controller = { scheduledTime: Date.parse("2026-12-24T12:00:00.000Z"), cron: "0 12 * * 4" };
+  await worker.scheduled(controller, env, { waitUntil: promise => waited.push(promise) });
+  await Promise.all(waited);
+  assert.equal(sentRequests.length, 1);
+  const repeated = [];
+  await worker.scheduled(controller, env, { waitUntil: promise => repeated.push(promise) });
+  await Promise.all(repeated);
+  assert.equal(sentRequests.length, 1);
+});
+
 test("admin save accepts the current version and rejects a stale second writer", async () => {
   const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
