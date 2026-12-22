@@ -10,7 +10,7 @@
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-responsive-opening-skeleton">
+<link rel="stylesheet" href="style.css?v=20261222-opening-clean">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -157,47 +157,11 @@ function updateMonthHistoryUI(){
   current.hidden=VIEW_MODE==='current';
 }
 
-function showOpeningSkeleton(){
-  const main=document.querySelector('main');
-  if(!main) return;
-  let shell=$('opening-skeleton');
-  if(!shell){
-    shell=document.createElement('div');
-    shell.id='opening-skeleton';
-    shell.className='opening-skeleton';
-    shell.setAttribute('aria-hidden','true');
-    main.insertBefore(shell,main.firstChild);
-  }
-  const dayHeads=Array.from({length:31},()=>'<i class="opening-day-head"><b></b><em></em></i>').join('');
-  const cells=Array.from({length:31},()=>'<i class="opening-cell"><b></b></i>').join('');
-  const rows=Array.from({length:6},()=>'<div class="opening-person-row"><div class="opening-person"><i class="opening-bar opening-name"></i><i class="opening-bar opening-status"></i></div><div class="opening-days">'+cells+'</div></div>').join('');
-  shell.innerHTML=
-    '<div class="opening-intro">'+
-      '<div class="opening-intro-main"><i class="opening-bar opening-today"></i><div class="opening-month"><i></i><b></b><i></i></div></div>'+
-      '<div class="opening-updated"><i class="opening-bar"></i><i class="opening-bar"></i></div>'+
-    '</div>'+
-    '<section class="opening-board">'+
-      '<div class="opening-board-head"><i class="opening-bar opening-board-title"></i><div class="opening-legend">'+
-        '<i></i><i></i><i></i><i></i><i></i>'+
-      '</div></div>'+
-      '<div class="opening-roster"><div class="opening-day-row"><div class="opening-person-head"><i></i></div><div class="opening-days">'+dayHeads+'</div></div>'+rows+'</div>'+
-    '</section>'+
-    '<section class="opening-next"><i class="opening-bar opening-next-title"></i><div class="opening-next-cards"><i></i><i></i></div></section>';
-  shell.hidden=false;
-  document.body.classList.add('opening-loading');
-  $('roster').setAttribute('aria-busy','true');
-  $('next-duty').setAttribute('aria-busy','true');
-}
-function hideOpeningSkeleton(){
-  const shell=$('opening-skeleton');
-  if(shell) shell.hidden=true;
-  document.body.classList.remove('opening-loading');
-}
 function showInitialLoadError(){
   $('todayJump').textContent='রোস্টার পাওয়া যায়নি';
   $('updated').textContent='—';
   $('roster').setAttribute('aria-busy','false');
-  $('roster').innerHTML='<div class="opening-error"><b>রোস্টার লোড করা যায়নি</b><span>ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</span><button id="retryRoster" type="button">আবার চেষ্টা করুন</button></div>';
+  $('roster').innerHTML='<div class="roster-load-error"><b>রোস্টার লোড করা যায়নি</b><span>ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</span><button id="retryRoster" type="button">আবার চেষ্টা করুন</button></div>';
   $('next-duty').setAttribute('aria-busy','false');
   $('next-duty').innerHTML='';
   $('retryRoster').addEventListener('click',load);
@@ -205,13 +169,8 @@ function showInitialLoadError(){
 async function load(){
   const auth = await window.RosterAuthReady();
   if (!auth?.authenticated) return;
-  const loadingStartedAt=performance.now();
-  showOpeningSkeleton();
   try{
     await fetchSchedule('/api/roster','current');
-    const remaining=420-(performance.now()-loadingStartedAt);
-    if(remaining>0) await new Promise(resolve=>setTimeout(resolve,remaining));
-    hideOpeningSkeleton();
     const previousKey = previousMonthKey(CURRENT_MONTH_KEY);
     if (previousKey) {
       try {
@@ -226,7 +185,6 @@ async function load(){
       } catch {}
     }
   }catch{
-    hideOpeningSkeleton();
     showInitialLoadError();
     toast('রোস্টার লোড করা যায়নি',true);
   }
