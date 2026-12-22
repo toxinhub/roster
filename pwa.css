@@ -27,3 +27,8 @@
   .topbar { padding-top:max(8px,env(safe-area-inset-top)); }
   button,a { -webkit-tap-highlight-color:transparent; }
 }
+.pwa-announcement-panel{display:grid;grid-template-columns:1fr;gap:9px;margin-top:12px;padding:12px;border:1px solid rgba(217,183,123,.28);border-radius:12px;background:rgba(217,183,123,.055)}
+.pwa-announcement-panel strong{font-size:12px}
+.pwa-announcement-panel input,.pwa-announcement-panel textarea{width:100%;min-width:0;padding:9px 10px;border:1px solid rgba(130,145,155,.32);border-radius:8px;background:var(--input-bg,rgba(255,255,255,.06));color:inherit;font:inherit;font-size:12px;resize:vertical}
+.pwa-announcement-panel input:focus,.pwa-announcement-panel textarea:focus{outline:2px solid rgba(217,183,123,.45);outline-offset:1px}
+.pwa-announcement-panel button{justify-self:start}
