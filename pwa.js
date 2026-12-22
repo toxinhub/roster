@@ -145,6 +145,98 @@
 
     var root = panel.closest('.security-panel') || panel.parentElement;
     if (!root || root.querySelector('.pwa-announcement-panel')) return;
+    var settingsPanel = document.createElement('section');
+    settingsPanel.className = 'pwa-announcement-panel pwa-push-settings';
+    var settingsHeading = document.createElement('strong');
+    settingsHeading.textContent = '⚙️ নোটিফিকেশন নিয়ম ও সময়';
+    var settingsHint = document.createElement('p');
+    settingsHint.textContent = 'এখানকার পরিবর্তন সঙ্গে সঙ্গে কার্যকর হবে। সময় বাংলাদেশ সময় (ঢাকা)। প্রাপক: সবাই।';
+    settingsHint.className = 'pwa-test-push-status';
+    var settingsStatus = document.createElement('span');
+    settingsStatus.className = 'pwa-test-push-status';
+    settingsStatus.setAttribute('role', 'status');
+    var settingsForm = document.createElement('form');
+    var settingsFields = document.createElement('div');
+    settingsFields.className = 'pwa-push-settings-grid';
+    function addSettingToggle(key, label) {
+      var row = document.createElement('label');
+      row.className = 'pwa-push-setting';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = key;
+      var text = document.createElement('span');
+      text.textContent = label;
+      row.append(input, text);
+      settingsFields.appendChild(row);
+      return input;
+    }
+    var newRosterToggle = addSettingToggle('newRosterEnabled', 'নতুন রোস্টার প্রকাশ');
+    var rosterChangeToggle = addSettingToggle('rosterChangeEnabled', 'রোস্টারে পরিবর্তন');
+    var reminderToggle = addSettingToggle('weeklyReminderEnabled', 'সাপ্তাহিক রিমাইন্ডার');
+    var announcementToggle = addSettingToggle('emergencyAnnouncementsEnabled', 'জরুরি ঘোষণা');
+    var scheduleRow = document.createElement('div');
+    scheduleRow.className = 'pwa-push-schedule';
+    var dayLabel = document.createElement('label');
+    dayLabel.textContent = 'রিমাইন্ডারের দিন';
+    var daySelect = document.createElement('select');
+    daySelect.name = 'reminderDay';
+    [['0','রবিবার'],['1','সোমবার'],['2','মঙ্গলবার'],['3','বুধবার'],['4','বৃহস্পতিবার'],['5','শুক্রবার'],['6','শনিবার']].forEach(function (item) {
+      var option = document.createElement('option');
+      option.value = item[0]; option.textContent = item[1]; daySelect.appendChild(option);
+    });
+    dayLabel.appendChild(daySelect);
+    var timeLabel = document.createElement('label');
+    timeLabel.textContent = 'সময় (বাংলাদেশ)';
+    var timeInput = document.createElement('input');
+    timeInput.type = 'time';
+    timeInput.name = 'reminderTime';
+    timeInput.step = '60';
+    timeLabel.appendChild(timeInput);
+    scheduleRow.append(dayLabel, timeLabel);
+    var saveSettings = document.createElement('button');
+    saveSettings.type = 'submit';
+    saveSettings.className = 'pwa-test-push-btn';
+    saveSettings.textContent = 'নিয়ম সংরক্ষণ';
+    settingsForm.append(settingsFields, scheduleRow, saveSettings, settingsStatus);
+    settingsPanel.append(settingsHeading, settingsHint, settingsForm);
+    root.appendChild(settingsPanel);
+    settingsForm.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      saveSettings.disabled = true;
+      settingsStatus.textContent = 'সংরক্ষণ হচ্ছে…';
+      var timeParts = String(timeInput.value || '18:00').split(':').map(Number);
+      try {
+        var result = await apiJson('/api/admin/push/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ settings: {
+            newRosterEnabled: newRosterToggle.checked,
+            rosterChangeEnabled: rosterChangeToggle.checked,
+            weeklyReminderEnabled: reminderToggle.checked,
+            emergencyAnnouncementsEnabled: announcementToggle.checked,
+            reminderDay: Number(daySelect.value),
+            reminderHour: timeParts[0],
+            reminderMinute: timeParts[1]
+          }})
+        });
+        settingsStatus.textContent = 'নোটিফিকেশন নিয়ম সংরক্ষিত হয়েছে।';
+      } catch (error) {
+        settingsStatus.textContent = error.message || 'সংরক্ষণ করা যায়নি।';
+      } finally { saveSettings.disabled = false; }
+    });
+    apiJson('/api/admin/push/settings').then(function (result) {
+      var settings = result.settings || {};
+      newRosterToggle.checked = settings.newRosterEnabled !== false;
+      rosterChangeToggle.checked = settings.rosterChangeEnabled !== false;
+      reminderToggle.checked = settings.weeklyReminderEnabled !== false;
+      announcementToggle.checked = settings.emergencyAnnouncementsEnabled !== false;
+      daySelect.value = String(Number.isInteger(settings.reminderDay) ? settings.reminderDay : 4);
+      timeInput.value = String(settings.reminderHour == null ? 18 : settings.reminderHour).padStart(2, '0') + ':' +
+        String(settings.reminderMinute == null ? 0 : settings.reminderMinute).padStart(2, '0');
+    }).catch(function (error) {
+      settingsStatus.textContent = error.message || 'নিয়ম লোড করা যায়নি।';
+    });
+
     var form = document.createElement('form');
     form.className = 'pwa-announcement-panel';
     var heading = document.createElement('strong');
