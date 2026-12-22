@@ -7646,3 +7646,88 @@ html body .topbar .top-actions > .icon-btn#theme::after{
   .next-skeleton-card>i,.intro-date-placeholder,.intro-month-placeholder i,
   .intro-month-placeholder b,.intro-meta-skeleton i,.intro-meta-skeleton b{animation:none!important}
 }
+
+
+/* Responsive opening skeleton — mirrors the public roster layout without changing roster logic. */
+.opening-skeleton{width:100%;display:block}
+.opening-skeleton[hidden]{display:none!important}
+body.opening-loading main>.intro,
+body.opening-loading main>.board,
+body.opening-loading main>.next-duty,
+body.opening-loading .site-footer{display:none!important}
+.opening-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin:0 0 20px;min-height:54px}
+.opening-intro-main{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.opening-bar,.opening-month i,.opening-month b,.opening-person-head i,.opening-day-head b,.opening-day-head em,.opening-cell b,.opening-legend i,.opening-next-cards i{display:block;background:var(--opening-sk-base);border-radius:7px;position:relative;overflow:hidden}
+.opening-bar:after,.opening-month i:after,.opening-month b:after,.opening-person-head i:after,.opening-day-head b:after,.opening-day-head em:after,.opening-cell b:after,.opening-legend i:after,.opening-next-cards i:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--opening-sk-shine),transparent);animation:openingSkeletonShimmer 1.55s ease-in-out infinite}
+@keyframes openingSkeletonShimmer{100%{transform:translateX(100%)}}
+:root{--opening-sk-base:#e4e9ed;--opening-sk-shine:rgba(255,255,255,.78)}
+body.ink-mode{--opening-sk-base:rgba(255,255,255,.12);--opening-sk-shine:rgba(255,255,255,.13)}
+.opening-today{width:116px;height:38px;border-radius:10px}
+.opening-month{display:flex;align-items:center;gap:10px}
+.opening-month i{width:30px;height:30px;border-radius:8px}
+.opening-month b{width:86px;height:13px}
+.opening-updated{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.opening-updated i:first-child{width:55px;height:8px}
+.opening-updated i:last-child{width:85px;height:11px}
+.opening-board{overflow:hidden;border:1px solid rgba(130,145,155,.18);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)}
+.opening-board-head{min-height:72px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);background:var(--panel-soft)}
+.opening-board-title{width:142px;height:17px}
+.opening-legend{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.opening-legend i{width:67px;height:25px;border-radius:999px}
+.opening-roster{overflow-x:auto;overflow-y:hidden}
+.opening-day-row,.opening-person-row{display:grid;grid-template-columns:126px minmax(760px,1fr);min-width:900px}
+.opening-day-row{background:var(--panel-soft);border-bottom:1px solid var(--line)}
+.opening-person-head,.opening-person{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 16px}
+.opening-person-head{align-items:center;background:var(--panel-soft)}
+.opening-person-head i{width:27px;height:27px;border-radius:8px}
+.opening-days{display:grid;grid-template-columns:repeat(31,minmax(78px,1fr))}
+.opening-day-head{height:68px;border-right:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px}
+.opening-day-head b{width:23px;height:9px}
+.opening-day-head em{width:17px;height:17px;border-radius:5px}
+.opening-person-row{min-height:74px;border-bottom:1px solid var(--line)}
+.opening-person{gap:8px}
+.opening-name{width:72%;height:13px}
+.opening-status{width:48%;height:8px}
+.opening-cell{min-height:74px;display:flex;align-items:center;justify-content:center;padding:8px 7px;border-right:1px solid var(--line);background:var(--panel)}
+.opening-cell b{width:72%;max-width:70px;height:42px;border-radius:9px}
+.opening-next{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+.opening-next-title{width:128px;height:15px}
+.opening-next-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opening-next-cards i{height:58px;border-radius:12px;border:1px solid var(--line)}
+.opening-error{min-height:220px;padding:28px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--ink)}
+.opening-error b{font-size:16px}
+.opening-error span{font-size:12px;color:var(--muted)}
+.opening-error button{margin-top:5px;padding:9px 16px;border:0;border-radius:9px;background:#17634f;color:#fff;font-weight:700;cursor:pointer}
+body.ink-mode .opening-error button{background:#a8e2d0;color:#17201e}
+@media(max-width:900px){
+  .opening-intro{align-items:flex-start;flex-direction:column;gap:14px;margin-bottom:16px}
+  .opening-updated{align-items:flex-start}
+  .opening-board-head{align-items:flex-start;flex-direction:column;padding:14px}
+  .opening-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,24px);gap:4px;width:100%}
+  .opening-legend i{width:100%;height:24px}
+  .opening-day-row,.opening-person-row{grid-template-columns:112px minmax(760px,1fr);min-width:880px}
+  .opening-day-head{height:60px}
+  .opening-person-row,.opening-cell{min-height:68px}
+}
+@media(max-width:520px){
+  .opening-intro-main{gap:12px}
+  .opening-today{width:105px;height:36px}
+  .opening-month i{width:27px;height:27px}
+  .opening-month b{width:72px}
+  .opening-board{border-radius:12px}
+  .opening-board-head{padding:12px}
+  .opening-day-row,.opening-person-row{grid-template-columns:88px minmax(546px,1fr);min-width:634px}
+  .opening-days{grid-template-columns:repeat(31,minmax(78px,1fr))}
+  .opening-day-head{height:58px}
+  .opening-person{padding:0 10px}
+  .opening-name{width:82%;height:10px}
+  .opening-status{width:58%;height:7px}
+  .opening-person-row,.opening-cell{min-height:64px}
+  .opening-cell{padding:7px 5px}
+  .opening-cell b{height:38px;max-width:62px}
+  .opening-next-cards{grid-template-columns:1fr;gap:8px}
+  .opening-next-cards i{height:50px}
+}
+@media(prefers-reduced-motion:reduce){
+  .opening-bar:after,.opening-month i:after,.opening-month b:after,.opening-person-head i:after,.opening-day-head b:after,.opening-day-head em:after,.opening-cell b:after,.opening-legend i:after,.opening-next-cards i:after{animation:none!important}
+}
