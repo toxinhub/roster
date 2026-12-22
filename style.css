@@ -7717,3 +7717,25 @@ html body .topbar .top-actions > .icon-btn#theme .theme-emoji{
   text-align:center!important;
   transform:none!important;
 }
+
+
+/* 2026-12-22: remove the theme-toggle click/focus box and glow. */
+html body .topbar .top-actions > .icon-btn#theme,
+html body .topbar .top-actions > .icon-btn#theme:hover,
+html body .topbar .top-actions > .icon-btn#theme:active,
+html body .topbar .top-actions > .icon-btn#theme:focus,
+html body .topbar .top-actions > .icon-btn#theme:focus-visible,
+html body .topbar .top-actions > .icon-btn#theme.theme-clicked{
+  outline:0!important;
+  outline-offset:0!important;
+  box-shadow:none!important;
+  border:0!important;
+  background:transparent!important;
+  transform:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions > .icon-btn#theme::before,
+html body .topbar .top-actions > .icon-btn#theme::after{
+  content:none!important;
+  display:none!important;
+}
