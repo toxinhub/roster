@@ -7930,3 +7930,121 @@ body.ink-mode .next-skeleton-card>i::after{
   .skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,
   .legend-skeleton::after,.next-skeleton-card>i::after{animation:none!important}
 }
+
+/* MOBILE SKELETON — match the real roster cells, not full-cell placeholders. */
+.roster-skeleton{
+  width:2506px;
+  min-width:2506px;
+  overflow:visible;
+  background:var(--panel);
+}
+.skeleton-grid-head,
+.skeleton-person-row{
+  grid-template-columns:88px 2418px;
+  min-width:2506px;
+}
+.skeleton-days{
+  grid-template-columns:repeat(31,78px);
+}
+.skeleton-grid-head .skeleton-days>i{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:58px;
+  height:58px;
+  background:var(--panel-soft);
+  opacity:1;
+}
+.skeleton-grid-head .skeleton-days>i::before{
+  content:"";
+  position:absolute;
+  top:12px;
+  width:42%;
+  height:5px;
+  border-radius:4px;
+  background:var(--line-strong);
+  opacity:.48;
+}
+.skeleton-grid-head .skeleton-days>i::after{
+  content:"";
+  position:absolute;
+  bottom:12px;
+  width:12px;
+  height:11px;
+  border-radius:3px;
+  background:var(--line-strong);
+  opacity:.42;
+  transform:none;
+  animation:none;
+}
+.skeleton-person-row{
+  min-height:64px;
+}
+.skeleton-person-row .skeleton-days>i{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:64px;
+  height:64px;
+  background:var(--panel);
+  opacity:1;
+}
+.skeleton-person-row .skeleton-days>i::before{
+  content:"";
+  display:block;
+  width:calc(100% - 12px);
+  max-width:62px;
+  height:38px;
+  border:1px solid var(--line-strong);
+  border-radius:9px;
+  background:var(--panel-soft);
+  opacity:.58;
+}
+.skeleton-person-row .skeleton-days>i::after{
+  display:none;
+  content:none;
+  animation:none;
+}
+.skeleton-person{
+  background:var(--panel);
+}
+.skeleton-person>i{
+  border-radius:4px;
+}
+html body.ink-mode .skeleton-grid-head .skeleton-days>i{
+  background:#E7E4DB;
+}
+html body.ink-mode .skeleton-grid-head .skeleton-days>i::before,
+html body.ink-mode .skeleton-grid-head .skeleton-days>i::after{
+  background:#AAA69D;
+}
+html body.ink-mode .skeleton-person-row .skeleton-days>i{
+  background:#F5F2E8;
+}
+html body.ink-mode .skeleton-person-row .skeleton-days>i::before{
+  background:#E7E4DB;
+  border-color:#AAA69D;
+}
+@media(max-width:520px){
+  .roster-skeleton{
+    width:2506px;
+    min-width:2506px;
+  }
+  .skeleton-grid-head,
+  .skeleton-person-row{
+    grid-template-columns:88px 2418px;
+    min-width:2506px;
+  }
+  .skeleton-days{grid-template-columns:repeat(31,78px)}
+  .skeleton-grid-head .skeleton-days>i{min-height:58px;height:58px}
+  .skeleton-person-row,
+  .skeleton-person-row .skeleton-days>i{min-height:64px;height:64px}
+  .skeleton-person-row .skeleton-days>i::before{
+    width:calc(100% - 12px);
+    max-width:62px;
+    height:38px;
+    border-radius:9px;
+  }
+}
