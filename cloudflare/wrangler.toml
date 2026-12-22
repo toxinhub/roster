@@ -18,3 +18,10 @@ new_sqlite_classes = ["RosterCoordinator"]
 ALLOWED_ORIGINS = "https://toxinhub.github.io,https://roster-bps.pages.dev,https://dc30fdd7.roster-bps.pages.dev,https://fix-roster-data-integrity.roster-bps.pages.dev"
 ADMIN_WRITE_ORIGINS = "https://toxinhub.github.io,https://roster-bps.pages.dev"
 REQUIRE_COORDINATOR = "true"
+
+[[kv_namespaces]]
+binding = "PUSH_SUBSCRIPTIONS"
+id = "60de520e560549e6afb035e98fca576f"
+
+[triggers]
+crons = ["0 12 * * 4"]
