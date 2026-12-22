@@ -366,10 +366,10 @@ function withWeekSpillover(data) {
 
 
 const PUSH_HOSTS = [
-  /^fcm\\.googleapis\\.com$/,
-  /(?:^|\\.)notify\\.windows\\.com$/,
-  /(?:^|\\.)push\\.apple\\.com$/,
-  /^(?:updates\\.)?push\\.services\\.mozilla\\.com$/
+  /^fcm\.googleapis\.com$/,
+  /(?:^|\.)notify\.windows\.com$/,
+  /(?:^|\.)push\.apple\.com$/,
+  /^(?:updates\.)?push\.services\.mozilla\.com$/
 ];
 function pushConfigured(env) {
   return Boolean(env.PUSH_SUBSCRIPTIONS && env.VAPID_PUBLIC_KEY &&
