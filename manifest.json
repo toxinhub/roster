@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "CCTV · PJL Duty Roster",
+  "short_name": "CCTV · PJL",
+  "description": "CCTV · PJL duty roster and administration",
+  "lang": "bn",
+  "start_url": "/index.html?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#101828",
+  "theme_color": "#101828",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icons/roster-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Admin Panel",
+      "short_name": "Admin",
+      "url": "/admin.html",
+      "icons": [
+        {
+          "src": "/icons/roster-app.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

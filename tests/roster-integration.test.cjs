@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
 
 const source = fs.readFileSync(new URL("../cloudflare/worker.js", "file://" + __filename), "utf8");
+const sentRequests = [];
 const context = {
   BaseDurableObject: class {
     constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -17,10 +18,14 @@ const context = {
   URL,
   crypto: webcrypto,
   btoa,
-  atob
+  atob,
+  fetch: async (url, options) => {
+    sentRequests.push({ url: String(url), options });
+    return new Response(null, { status: 201 });
+  }
 };
 const normalized = source
-  .replace(/^import .*?;\s*/s, "")
+  .replace(/^import .*?;\s*/gm, "")
   .replace("export class RosterCoordinator", "class RosterCoordinator")
   .replace("extends DurableObject", "extends BaseDurableObject")
   .replace("export default", "const workerDefault =");
@@ -55,7 +60,31 @@ class MemoryDOStorage {
   async put(key, value) { this.values.set(key, value); }
 }
 
-function makeEnv() {
+function toB64url(bytes) {
+  return Buffer.from(bytes).toString("base64url");
+}
+async function makeVapidKeys() {
+  const pair = await webcrypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+  );
+  const publicJwk = await webcrypto.subtle.exportKey("jwk", pair.publicKey);
+  const privateJwk = await webcrypto.subtle.exportKey("jwk", pair.privateKey);
+  const publicBytes = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(publicJwk.x, "base64url"),
+    Buffer.from(publicJwk.y, "base64url")
+  ]);
+  return { publicKey: toB64url(publicBytes), privateKey: privateJwk.d };
+}
+async function makeSubscription(endpoint) {
+  const pair = await webcrypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]
+  );
+  const publicKey = new Uint8Array(await webcrypto.subtle.exportKey("raw", pair.publicKey));
+  const auth = webcrypto.getRandomValues(new Uint8Array(16));
+  return { endpoint, keys: { p256dh: toB64url(publicKey), auth: toB64url(auth) } };
+}
+async function makeEnv() {
   const kv = new MemoryKV();
   const coordinator = new Coordinator({ storage: new MemoryDOStorage() }, { ROSTER_DATA: kv });
   const stub = {
@@ -67,8 +96,11 @@ function makeEnv() {
     createArchive: coordinator.createArchive.bind(coordinator),
     listArchives: coordinator.listArchives.bind(coordinator)
   };
+  const pushKv = new MemoryKV();
+  const vapid = await makeVapidKeys();
   return {
     kv,
+    pushKv,
     env: {
       SITE_PASSWORD: "site-test-password",
       ADMIN_PASSWORD: "admin-test-password",
@@ -76,6 +108,10 @@ function makeEnv() {
       ALLOWED_ORIGINS: PROD + "," + PREVIEW,
       ADMIN_WRITE_ORIGINS: PROD,
       REQUIRE_COORDINATOR: "true",
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
+      VAPID_SUBJECT: "mailto:roster@example.test",
+      PUSH_SUBSCRIPTIONS: pushKv,
       ROSTER_DATA: kv,
       ROSTER_COORDINATOR: { getByName: () => stub }
     }
@@ -108,7 +144,10 @@ async function call(env, path, options = {}) {
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
   });
-  return worker.fetch(request, env);
+  const pending = [];
+  const response = await worker.fetch(request, env, { waitUntil: promise => pending.push(promise) });
+  await Promise.all(pending);
+  return response;
 }
 
 async function login(env, password, ip = "203.0.113.10") {
@@ -123,8 +162,79 @@ async function login(env, password, ip = "203.0.113.10") {
   return payload.token;
 }
 
+
+test("push subscription requires a valid site session and stores a validated endpoint", async () => {
+  sentRequests.length = 0;
+  const { env, pushKv } = await makeEnv();
+  const invalidSessionSubscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test");
+  const denied = await call(env, "/api/push/subscribe", {
+    method: "POST",
+    body: invalidSessionSubscription
+  });
+  assert.equal(denied.status, 401);
+  const token = await login(env, "site-test-password");
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
+  const saved = await call(env, "/api/push/subscribe", { method: "POST", token, body: subscription });
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json()).ok, true);
+  const entries = await pushKv.list({ prefix: "sub:" });
+  assert.equal(entries.keys.length, 1);
+});
+
+test("test push is admin-only and broadcasts to registered devices", async () => {
+  sentRequests.length = 0;
+  const { env } = await makeEnv();
+  const siteToken = await login(env, "site-test-password");
+  const denied = await call(env, "/api/admin/push/test", { method: "POST", token: siteToken, body: {} });
+  assert.equal(denied.status, 401);
+  const adminToken = await login(env, "admin-test-password");
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
+  const siteToken2 = await login(env, "site-test-password", "203.0.113.11");
+  await call(env, "/api/push/subscribe", { method: "POST", token: siteToken2, body: subscription });
+  const sent = await call(env, "/api/admin/push/test", { method: "POST", token: adminToken, body: {} });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).sent, 1);
+  assert.equal(sentRequests.length, 1);
+});
+
+test("meaningful roster save queues one push; metadata-only save does not", async () => {
+  sentRequests.length = 0;
+  const { env } = await makeEnv();
+  const adminToken = await login(env, "admin-test-password");
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
+  const siteToken = await login(env, "site-test-password", "203.0.113.12");
+  await call(env, "/api/push/subscribe", { method: "POST", token: siteToken, body: subscription });
+  const first = sampleRoster();
+  const initial = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken, body: { data: first, expectedUpdatedAt: null }
+  });
+  assert.equal(initial.status, 200);
+  assert.equal(sentRequests.length, 1);
+  const meaningfulChange = sampleRoster({
+    employees: [{ name: "কর্মী A", shifts: ["B"] }],
+    updatedAt: "2026-11-24T12:15:00.000Z"
+  });
+  const changed = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken,
+    body: { data: meaningfulChange, expectedUpdatedAt: first.updatedAt }
+  });
+  assert.equal(changed.status, 200);
+  assert.equal(sentRequests.length, 2);
+
+  const metadataOnly = sampleRoster({
+    employees: [{ name: "কর্মী A", shifts: ["B"] }],
+    updatedAt: "2026-11-24T12:30:00.000Z"
+  });
+  const second = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken,
+    body: { data: metadataOnly, expectedUpdatedAt: meaningfulChange.updatedAt }
+  });
+  assert.equal(second.status, 200);
+  assert.equal(sentRequests.length, 2);
+});
+
 test("site role cannot write to the admin save endpoint", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "site-test-password");
   const response = await call(env, "/api/admin/save", {
     method: "POST",
@@ -136,7 +246,7 @@ test("site role cannot write to the admin save endpoint", async () => {
 });
 
 test("preview-origin admin writes are denied without touching production data", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const response = await call(env, "/api/admin/save", {
     method: "POST",
@@ -149,8 +259,136 @@ test("preview-origin admin writes are denied without touching production data", 
   assert.equal(await kv.get("schedule"), null);
 });
 
+test("emergency announcement is admin-only and broadcasts a validated message", async () => {
+  sentRequests.length = 0;
+  const { env, pushKv } = await makeEnv();
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/announcement-device");
+  await pushKv.put("sub:announcement", JSON.stringify(subscription));
+  const siteToken = await login(env, "site-test-password");
+  const denied = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: siteToken, body: { title: "জরুরি", body: "পরীক্ষা" }
+  });
+  assert.equal(denied.status, 401);
+
+  const adminToken = await login(env, "admin-test-password");
+  const sent = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: adminToken, body: { title: "জরুরি ঘোষণা", body: "পরীক্ষামূলক বার্তা" }
+  });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).sent, 1);
+  assert.equal(sentRequests.length, 1);
+  assert.equal(sentRequests[0].options.headers["Content-Encoding"], "aes128gcm");
+});
+
+test("Admin can read and update notification rules and reminder schedule", async () => {
+  const { env, pushKv } = await makeEnv();
+  const siteToken = await login(env, "site-test-password");
+  const adminToken = await login(env, "admin-test-password");
+  const denied = await call(env, "/api/admin/push/settings", { token: siteToken });
+  assert.equal(denied.status, 401);
+
+  const initial = await call(env, "/api/admin/push/settings", { token: adminToken });
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), {
+    settings: {
+      newRosterEnabled: true, rosterChangeEnabled: true,
+      weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: true,
+      reminderDay: 4, reminderHour: 18, reminderMinute: 0
+    },
+    audience: "all"
+  });
+
+  const settings = {
+    newRosterEnabled: false, rosterChangeEnabled: true,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: false,
+    reminderDay: 5, reminderHour: 20, reminderMinute: 35
+  };
+  const saved = await call(env, "/api/admin/push/settings", {
+    method: "POST", token: adminToken, body: { settings }
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).settings, settings);
+  assert.equal(await pushKv.get("settings:push"), JSON.stringify(settings));
+
+  const invalid = await call(env, "/api/admin/push/settings", {
+    method: "POST", token: adminToken, body: { settings: { ...settings, reminderHour: 24 } }
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error, "INVALID_PUSH_SETTINGS");
+});
+
+test("Admin notification rules suppress disabled roster and announcement events", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  const adminToken = await login(env, "admin-test-password");
+  const settings = {
+    newRosterEnabled: false, rosterChangeEnabled: false,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: false,
+    reminderDay: 4, reminderHour: 18, reminderMinute: 0
+  };
+  await pushKv.put("settings:push", JSON.stringify(settings));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/rules-device");
+  await pushKv.put("sub:rules", JSON.stringify(subscription));
+  const save = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken,
+    body: { data: sampleRoster(), expectedUpdatedAt: null }
+  });
+  assert.equal(save.status, 200);
+  assert.equal(sentRequests.length, 0);
+  const announcement = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: adminToken, body: { title: "জরুরি", body: "পরীক্ষা" }
+  });
+  assert.equal(announcement.status, 409);
+  assert.equal((await announcement.json()).error, "ANNOUNCEMENTS_DISABLED");
+  assert.equal(sentRequests.length, 0);
+});
+
+test("Admin-configured reminder weekday and time are honoured in Bangladesh timezone", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster()));
+  await pushKv.put("settings:push", JSON.stringify({
+    newRosterEnabled: true, rosterChangeEnabled: true,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: true,
+    reminderDay: 5, reminderHour: 20, reminderMinute: 35
+  }));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/custom-reminder-device");
+  await pushKv.put("sub:custom-reminder", JSON.stringify(subscription));
+
+  const wrongMinute = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-25T14:30:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => wrongMinute.push(promise)
+  });
+  await Promise.all(wrongMinute);
+  assert.equal(sentRequests.length, 0);
+
+  const expected = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-25T14:35:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => expected.push(promise)
+  });
+  await Promise.all(expected);
+  assert.equal(sentRequests.length, 1);
+});
+
+test("Thursday scheduled reminder broadcasts once per Bangladesh local date", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster()));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/reminder-device");
+  await pushKv.put("sub:reminder", JSON.stringify(subscription));
+  const waited = [];
+  const controller = { scheduledTime: Date.parse("2026-12-24T12:00:00.000Z"), cron: "* * * * *" };
+  await worker.scheduled(controller, env, { waitUntil: promise => waited.push(promise) });
+  await Promise.all(waited);
+  assert.equal(sentRequests.length, 1);
+  const repeated = [];
+  await worker.scheduled(controller, env, { waitUntil: promise => repeated.push(promise) });
+  await Promise.all(repeated);
+  assert.equal(sentRequests.length, 1);
+});
+
 test("admin save accepts the current version and rejects a stale second writer", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const first = sampleRoster();
   const saved = await call(env, "/api/admin/save", {
@@ -175,7 +413,7 @@ test("admin save accepts the current version and rejects a stale second writer",
 });
 
 test("admin cannot overwrite a month after it has been archived", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const archived = sampleRoster();
   await kv.put("archive:2026-11", JSON.stringify(archived));
@@ -195,7 +433,7 @@ test("admin cannot overwrite a month after it has been archived", async () => {
 });
 
 test("archive index lists only saved month keys in newest-first order and requires a session", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const denied = await call(env, "/api/archives");
   assert.equal(denied.status, 401);
 
@@ -211,7 +449,7 @@ test("archive index lists only saved month keys in newest-first order and requir
 });
 
 test("archive creation is idempotently protected and the saved archive is readable", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const data = sampleRoster();
   const body = { month: "2026-11", data };
@@ -232,7 +470,7 @@ test("archive creation is idempotently protected and the saved archive is readab
 });
 
 test("logout revokes the issued session token immediately", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "site-test-password");
 
   const before = await call(env, "/api/session", { token });
@@ -253,7 +491,7 @@ test("logout revokes the issued session token immediately", async () => {
 });
 
 test("login rate limiting stops the ninth attempt in the same 15-minute window", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const ip = "198.51.100.42";
   for (let attempt = 0; attempt < 8; attempt++) {
     const response = await call(env, "/api/login", {

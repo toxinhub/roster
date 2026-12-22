@@ -5,7 +5,15 @@ on:
     paths:
       - "cloudflare/worker.js"
       - "cloudflare/wrangler.toml"
+      - "cloudflare/wrangler.preview.toml"
+      - "cloudflare/PUSH-PREVIEW.md"
       - "auth.js"
+      - "api-config.js"
+      - "pwa.js"
+      - "pwa.css"
+      - "sw.js"
+      - "manifest.json"
+      - "icons/**"
       - "index.html"
       - "admin.html"
       - "functions/**"
@@ -33,4 +41,6 @@ jobs:
           node-version: 22
       - run: node --test tests/*.test.cjs
       - run: npx --yes wrangler@4 deploy --dry-run --config wrangler.toml
+        working-directory: cloudflare
+      - run: npx --yes wrangler@4 deploy --dry-run --config wrangler.preview.toml
         working-directory: cloudflare

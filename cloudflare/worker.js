@@ -55,15 +55,15 @@ export class RosterCoordinator extends DurableObject {
       if (targetMonth && await this.rosterData.get("archive:" + targetMonth)) {
         return { ok: false, error: "MONTH_ARCHIVED" };
       }
+      const currentRaw = await this.rosterData.get("schedule");
       if (enforceVersion) {
-        const currentRaw = await this.rosterData.get("schedule");
         let currentUpdatedAt = null;
         try { currentUpdatedAt = currentRaw ? (JSON.parse(currentRaw).updatedAt ?? null) : null; }
         catch { return { ok: false, error: "ROSTER_INVALID" }; }
         if (expectedUpdatedAt !== currentUpdatedAt) return { ok: false, error: "WRITE_CONFLICT" };
       }
       await this.rosterData.put("schedule", dataJson);
-      return { ok: true };
+      return { ok: true, previousDataJson: currentRaw };
     });
   }
 
@@ -363,7 +363,243 @@ function withWeekSpillover(data) {
   };
 }
 
-async function handler(request, env) {
+
+const PUSH_HOSTS = [
+  /^fcm\.googleapis\.com$/,
+  /(?:^|\.)notify\.windows\.com$/,
+  /(?:^|\.)push\.apple\.com$/,
+  /^(?:updates\.)?push\.services\.mozilla\.com$/
+];
+const DEFAULT_PUSH_SETTINGS = Object.freeze({
+  newRosterEnabled: true,
+  rosterChangeEnabled: true,
+  weeklyReminderEnabled: true,
+  emergencyAnnouncementsEnabled: true,
+  reminderDay: 4,
+  reminderHour: 18,
+  reminderMinute: 0
+});
+function validPushSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  for (const key of ["newRosterEnabled", "rosterChangeEnabled", "weeklyReminderEnabled", "emergencyAnnouncementsEnabled"]) {
+    if (typeof value[key] !== "boolean") return false;
+  }
+  return Number.isInteger(value.reminderDay) && value.reminderDay >= 0 && value.reminderDay <= 6 &&
+    Number.isInteger(value.reminderHour) && value.reminderHour >= 0 && value.reminderHour <= 23 &&
+    Number.isInteger(value.reminderMinute) && value.reminderMinute >= 0 && value.reminderMinute <= 59;
+}
+async function getPushSettings(env) {
+  let saved = null;
+  try { saved = JSON.parse(await env.PUSH_SUBSCRIPTIONS.get("settings:push") || "null"); } catch {}
+  return validPushSettings(saved) ? saved : { ...DEFAULT_PUSH_SETTINGS };
+}
+function pushConfigured(env) {
+  return Boolean(env.PUSH_SUBSCRIPTIONS && env.VAPID_PUBLIC_KEY &&
+    env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
+}
+function validPushSubscription(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      typeof value.endpoint !== "string" || value.endpoint.length > 2048 ||
+      !value.keys || typeof value.keys.p256dh !== "string" ||
+      typeof value.keys.auth !== "string") return false;
+  try {
+    const endpoint = new URL(value.endpoint);
+    return endpoint.protocol === "https:" &&
+      !endpoint.username && !endpoint.password &&
+      PUSH_HOSTS.some(pattern => pattern.test(endpoint.hostname)) &&
+      value.keys.p256dh.length >= 80 && value.keys.p256dh.length <= 100 &&
+      value.keys.auth.length >= 16 && value.keys.auth.length <= 64;
+  } catch { return false; }
+}
+async function sha256Hex(value) {
+  const bytes = await digest(value);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).filter(key => key !== "updatedAt").sort()
+      .map(key => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+async function hmacBytes(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+async function hkdfExpand(prk, info, length) {
+  const blocks = [];
+  let previous = new Uint8Array(0);
+  let total = 0;
+  for (let counter = 1; total < length; counter++) {
+    const input = new Uint8Array(previous.length + info.length + 1);
+    input.set(previous, 0);
+    input.set(info, previous.length);
+    input[input.length - 1] = counter;
+    previous = await hmacBytes(prk, input);
+    blocks.push(previous);
+    total += previous.length;
+  }
+  const output = new Uint8Array(length);
+  let offset = 0;
+  for (const block of blocks) {
+    const take = Math.min(block.length, length - offset);
+    output.set(block.subarray(0, take), offset);
+    offset += take;
+  }
+  return output;
+}
+async function hkdfExtract(salt, ikm) {
+  return hmacBytes(salt, ikm);
+}
+function concatBytes(...parts) {
+  const output = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of parts) { output.set(part, offset); offset += part.length; }
+  return output;
+}
+async function createVapidToken(endpoint, env) {
+  const publicBytes = unb64url(env.VAPID_PUBLIC_KEY);
+  const privateBytes = unb64url(env.VAPID_PRIVATE_KEY);
+  if (publicBytes.length !== 65 || publicBytes[0] !== 4 || privateBytes.length !== 32) {
+    throw new Error("INVALID_VAPID_KEY");
+  }
+  const jwk = {
+    kty: "EC", crv: "P-256",
+    x: b64url(publicBytes.subarray(1, 33)),
+    y: b64url(publicBytes.subarray(33, 65)),
+    d: b64url(privateBytes), ext: true
+  };
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const header = b64url(encoder.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const audience = new URL(endpoint).origin;
+  const claims = b64url(encoder.encode(JSON.stringify({
+    aud: audience,
+    exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+    sub: env.VAPID_SUBJECT
+  })));
+  const unsigned = header + "." + claims;
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, key, encoder.encode(unsigned)
+  ));
+  return unsigned + "." + b64url(signature);
+}
+async function encryptWebPush(subscription, payload) {
+  const clientPublic = unb64url(subscription.keys.p256dh);
+  const authSecret = unb64url(subscription.keys.auth);
+  if (clientPublic.length !== 65 || clientPublic[0] !== 4 || authSecret.length !== 16) {
+    throw new Error("INVALID_SUBSCRIPTION_KEYS");
+  }
+  const clientKey = await crypto.subtle.importKey(
+    "raw", clientPublic, { name: "ECDH", namedCurve: "P-256" }, false, []
+  );
+  const serverKeys = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]
+  );
+  const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", serverKeys.publicKey));
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "ECDH", public: clientKey }, serverKeys.privateKey, 256
+  ));
+  const authPrk = await hkdfExtract(authSecret, sharedSecret);
+  const keyInfo = concatBytes(encoder.encode("WebPush: info\0"), clientPublic, serverPublic);
+  const ikm = await hkdfExpand(authPrk, keyInfo, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hkdfExtract(salt, ikm);
+  const cek = await hkdfExpand(prk, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\0"), 12);
+  const plaintext = encoder.encode(JSON.stringify(payload));
+  if (plaintext.length > 3900) throw new Error("PUSH_PAYLOAD_TOO_LARGE");
+  const record = concatBytes(plaintext, new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, record
+  ));
+  const header = new Uint8Array(21);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, 4096, false);
+  header[20] = serverPublic.length;
+  return concatBytes(header, serverPublic, ciphertext);
+}
+async function sendWebPush(subscription, payload, env) {
+  const endpoint = new URL(subscription.endpoint);
+  const token = await createVapidToken(subscription.endpoint, env);
+  const body = await encryptWebPush(subscription, payload);
+  const response = await fetch(subscription.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: "vapid t=" + token + ", k=" + env.VAPID_PUBLIC_KEY,
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: "60",
+      Urgency: "high"
+    },
+    body
+  });
+  if (!response.ok) {
+    const error = new Error("PUSH_DELIVERY_FAILED");
+    error.statusCode = response.status;
+    throw error;
+  }
+  return response;
+}
+async function sendPushToAll(env, payload) {
+  if (!pushConfigured(env)) return { sent: 0, removed: 0, skipped: true };
+  let cursor;
+  let sent = 0;
+  let removed = 0;
+  do {
+    const page = await env.PUSH_SUBSCRIPTIONS.list({ prefix: "sub:", limit: 1000, ...(cursor ? { cursor } : {}) });
+    for (let i = 0; i < (page.keys || []).length; i += 20) {
+      const batch = page.keys.slice(i, i + 20);
+      await Promise.all(batch.map(async item => {
+        const raw = await env.PUSH_SUBSCRIPTIONS.get(item.name);
+        if (!raw) return;
+        let subscription;
+        try { subscription = JSON.parse(raw); } catch {
+          await env.PUSH_SUBSCRIPTIONS.delete(item.name); removed++; return;
+        }
+        try {
+          await sendWebPush(subscription, payload, env);
+          sent++;
+        } catch (error) {
+          const status = Number(error?.statusCode || error?.status || 0);
+          if (status === 404 || status === 410) {
+            await env.PUSH_SUBSCRIPTIONS.delete(item.name);
+            removed++;
+          }
+        }
+      }));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+    if (!page.list_complete && !cursor) throw new Error("PUSH_LIST_INCOMPLETE");
+  } while (cursor);
+  return { sent, removed, skipped: false };
+}
+async function queueRosterPush(env, ctx, previousDataJson, nextData) {
+  if (!ctx?.waitUntil || !pushConfigured(env)) return;
+  try {
+    let previous = null;
+    try { previous = previousDataJson ? JSON.parse(previousDataJson) : null; } catch {}
+    if (previous && stableJson(previous) === stableJson(nextData)) return;
+    const settings = await getPushSettings(env);
+    if (previous && !settings.rosterChangeEnabled) return;
+    if (!previous && !settings.newRosterEnabled) return;
+    const eventId = await sha256Hex(stableJson(nextData));
+    const marker = "event:" + eventId;
+    if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
+    await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 86400 });
+    ctx.waitUntil(sendPushToAll(env, {
+      title: previous ? "রোস্টার আপডেট হয়েছে" : "নতুন রোস্টার প্রকাশিত হয়েছে",
+      body: previous ? "ডিউটি রোস্টারে পরিবর্তন করা হয়েছে। বিস্তারিত দেখতে ট্যাপ করুন।" : "নতুন ডিউটি রোস্টার প্রকাশিত হয়েছে।",
+      tag: "roster-" + eventId.slice(0, 20),
+      url: "/"
+    }).catch(() => undefined));
+  } catch {
+    // Push infrastructure must never turn a successful roster save into a failed save.
+  }
+}
+
+async function handler(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!path.startsWith("/api/")) return json({ error: "NOT_FOUND" }, 404);
@@ -387,6 +623,8 @@ async function handler(request, env) {
         coordinatorBindingPresent: Boolean(env.ROSTER_COORDINATOR),
         strongCoordinationEnabled: Boolean(env.ROSTER_COORDINATOR),
         coordinatorRequired: String(env.REQUIRE_COORDINATOR || "").toLowerCase() === "true",
+        pushBindingPresent: Boolean(env.PUSH_SUBSCRIPTIONS),
+        pushConfigured: pushConfigured(env),
         originAllowed: true
       }
     });
@@ -416,6 +654,86 @@ async function handler(request, env) {
     else await clearFailedAttempts(request, env);
     return json({ ok: true, role: isAdmin ? "admin" : "site", token: await makeToken(isAdmin ? "admin" : "site", env), expiresIn: SESSION_SECONDS });
   }
+
+  if (path === "/api/push/public-key" && request.method === "GET") {
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    return json({ publicKey: env.VAPID_PUBLIC_KEY });
+  }
+  if (path === "/api/push/subscribe" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "site")) return json({ error: "AUTH_REQUIRED" }, 401);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 8192); } catch (error) { return jsonBodyError(error); }
+    if (!validPushSubscription(body)) return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    const key = "sub:" + await sha256Hex(body.endpoint);
+    await env.PUSH_SUBSCRIPTIONS.put(key, JSON.stringify({
+      endpoint: body.endpoint,
+      keys: { p256dh: body.keys.p256dh, auth: body.keys.auth },
+      createdAt: new Date().toISOString()
+    }));
+    return json({ ok: true }, 201);
+  }
+  if (path === "/api/push/unsubscribe" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "site")) return json({ error: "AUTH_REQUIRED" }, 401);
+    if (!env.PUSH_SUBSCRIPTIONS) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 4096); } catch (error) { return jsonBodyError(error); }
+    if (typeof body?.endpoint !== "string" || body.endpoint.length > 2048) return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    let endpoint;
+    try { endpoint = new URL(body.endpoint); } catch { return json({ error: "INVALID_SUBSCRIPTION" }, 400); }
+    if (endpoint.protocol !== "https:" || !PUSH_HOSTS.some(pattern => pattern.test(endpoint.hostname))) {
+      return json({ error: "INVALID_SUBSCRIPTION" }, 400);
+    }
+    await env.PUSH_SUBSCRIPTIONS.delete("sub:" + await sha256Hex(body.endpoint));
+    return json({ ok: true });
+  }
+  if (path === "/api/admin/push/settings" && request.method === "GET") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    return json({ settings: await getPushSettings(env), audience: "all" });
+  }
+  if (path === "/api/admin/push/settings" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    let body;
+    try { body = await readJson(request, 4096); } catch (error) { return jsonBodyError(error); }
+    if (!validPushSettings(body?.settings)) return json({ error: "INVALID_PUSH_SETTINGS" }, 400);
+    await env.PUSH_SUBSCRIPTIONS.put("settings:push", JSON.stringify(body.settings));
+    return json({ ok: true, settings: body.settings, audience: "all" });
+  }
+  if (path === "/api/admin/push/test" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    const result = await sendPushToAll(env, {
+      title: "পরীক্ষামূলক নোটিফিকেশন",
+      body: "CCTV · PJL রোস্টারের Push Notification কাজ করছে।",
+      tag: "roster-push-test",
+      url: "/"
+    });
+    return json({ ok: true, ...result });
+  }
+  if (path === "/api/admin/push/announce" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    if (!pushConfigured(env)) return json({ error: "PUSH_NOT_CONFIGURED" }, 503);
+    let body;
+    try { body = await readJson(request, 2048); } catch (error) { return jsonBodyError(error); }
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const message = typeof body?.body === "string" ? body.body.trim() : "";
+    if (title.length < 2 || title.length > 90 || message.length < 2 || message.length > 180) {
+      return json({ error: "INVALID_ANNOUNCEMENT" }, 400);
+    }
+    const settings = await getPushSettings(env);
+    if (!settings.emergencyAnnouncementsEnabled) return json({ error: "ANNOUNCEMENTS_DISABLED" }, 409);
+    const result = await sendPushToAll(env, {
+      title,
+      body: message,
+      tag: "roster-announcement-" + Date.now(),
+      url: "/"
+    });
+    return json({ ok: true, ...result });
+  }
+
   if (path === "/api/session" && request.method === "GET") {
     const session = await getSession(request, env, store);
     return session ? json({ authenticated: true, role: session.role, expiresAt: session.exp }) : json({ authenticated: false }, 401);
@@ -456,20 +774,23 @@ async function handler(request, env) {
       return json({ error: "INVALID_VERSION" }, 400);
     }
     const targetMonth = body.data.days[0].isoDate.slice(0, 7);
+    let previousDataJson = null;
     if (store.saveSchedule) {
       const saved = await store.saveSchedule(JSON.stringify(body.data), enforceVersion, body.expectedUpdatedAt, targetMonth);
       if (!saved.ok) return json({ error: saved.error }, saved.error === "WRITE_CONFLICT" || saved.error === "MONTH_ARCHIVED" ? 409 : 503);
+      previousDataJson = saved.previousDataJson || null;
     } else {
       if (await store.get("archive:" + targetMonth)) return json({ error: "MONTH_ARCHIVED" }, 409);
+      previousDataJson = await store.get("schedule");
       if (enforceVersion) {
-        const currentRaw = await store.get("schedule");
         let currentUpdatedAt = null;
-        try { currentUpdatedAt = currentRaw ? (JSON.parse(currentRaw).updatedAt ?? null) : null; }
+        try { currentUpdatedAt = previousDataJson ? (JSON.parse(previousDataJson).updatedAt ?? null) : null; }
         catch { return json({ error: "ROSTER_INVALID" }, 503); }
         if (body.expectedUpdatedAt !== currentUpdatedAt) return json({ error: "WRITE_CONFLICT" }, 409);
       }
       await store.put("schedule", JSON.stringify(body.data));
     }
+    await queueRosterPush(env, ctx, previousDataJson, body.data);
     return json({ ok: true, updatedAt: body.data.updatedAt || null });
   }
   if (path === "/api/admin/archive" && request.method === "POST") {
@@ -496,12 +817,40 @@ async function handler(request, env) {
   return json({ error: "NOT_FOUND" }, 404);
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     try {
-      return withCors(await handler(request, env), cors);
+      return withCors(await handler(request, env, ctx), cors);
     } catch {
       return withCors(json({ error: "INTERNAL_ERROR" }, 500), cors);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    if (!pushConfigured(env)) return;
+    const store = dataStore(env);
+    const raw = await store.get("schedule");
+    if (!raw) return;
+    const settings = await getPushSettings(env);
+    if (!settings.weeklyReminderEnabled) return;
+    const scheduledAt = new Date(controller?.scheduledTime || Date.now());
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka", weekday: "short", year: "numeric", month: "2-digit",
+      day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(scheduledAt);
+    const part = key => parts.find(item => item.type === key)?.value || "";
+    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday"));
+    if (weekdayIndex !== settings.reminderDay ||
+        Number(part("hour")) !== settings.reminderHour ||
+        Number(part("minute")) !== settings.reminderMinute) return;
+    const localDate = part("year") + "-" + part("month") + "-" + part("day");
+    const marker = "event:weekly-reminder:" + localDate;
+    if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
+    await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 8 * 24 * 60 * 60 });
+    ctx.waitUntil(sendPushToAll(env, {
+      title: "ডিউটি রিমাইন্ডার",
+      body: "নির্ধারিত সাপ্তাহিক রিমাইন্ডার। রোস্টার দেখে নিন।",
+      tag: marker,
+      url: "/"
+    }).catch(() => undefined));
   }
 };
