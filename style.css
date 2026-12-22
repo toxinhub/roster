@@ -7703,3 +7703,17 @@ html body .topbar .top-actions > .icon-btn#theme{
 html body.ink-mode .topbar .top-actions > .icon-btn#theme{
   color:#FFD166!important;
 }
+
+
+/* Theme switch uses native moon-face emoji in both themes. */
+html body .topbar .top-actions > .icon-btn#theme .theme-emoji{
+  display:block!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-size:22px!important;
+  line-height:1!important;
+  width:26px!important;
+  height:26px!important;
+  flex:0 0 26px!important;
+  text-align:center!important;
+  transform:none!important;
+}
