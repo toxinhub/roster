@@ -7739,3 +7739,10 @@ html body .topbar .top-actions > .icon-btn#theme::after{
   content:none!important;
   display:none!important;
 }
+
+
+/* 2026-12-22: prevent the Admin shortcut flashing before the first roster paint. */
+html.roster-loading body .topbar .top-actions > .admin-link{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
