@@ -1,0 +1,29 @@
+/* PWA-only controls; preserve the existing roster visual system. */
+.pwa-install-btn,
+.pwa-notify-btn,
+.pwa-test-push-btn {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:34px;padding:6px 10px;border:1px solid rgba(217,183,123,.48);
+  border-radius:9px;background:rgba(217,183,123,.12);color:inherit;
+  font:inherit;font-size:11px;font-weight:750;line-height:1.2;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.pwa-install-btn:focus-visible,
+.pwa-notify-btn:focus-visible,
+.pwa-test-push-btn:focus-visible { outline:2px solid #d9b77b;outline-offset:3px; }
+.pwa-install-btn:disabled,
+.pwa-notify-btn:disabled,
+.pwa-test-push-btn:disabled { opacity:.58;cursor:wait; }
+.pwa-notify-btn[data-enabled="true"] { border-color:rgba(40,123,105,.45);background:rgba(40,123,105,.12); }
+.pwa-status { position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+.pwa-test-push-wrap { display:flex;align-items:center;gap:10px;flex-wrap:wrap; }
+.pwa-test-push-status { color:var(--muted, #687780);font-size:12px; }
+@media(max-width:520px) {
+  .pwa-install-btn,.pwa-notify-btn,.pwa-test-push-btn { min-height:32px;padding:5px 8px;font-size:10px; }
+}
+@media(display-mode:standalone) {
+  html { min-height:100%; }
+  body { min-height:100vh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom); }
+  .topbar { padding-top:max(8px,env(safe-area-inset-top)); }
+  button,a { -webkit-tap-highlight-color:transparent; }
+}
