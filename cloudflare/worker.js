@@ -437,19 +437,23 @@ async function sendPushToAll(env, payload) {
 }
 async function queueRosterPush(env, ctx, previousDataJson, nextData) {
   if (!ctx?.waitUntil || !pushConfigured(env)) return;
-  let previous = null;
-  try { previous = previousDataJson ? JSON.parse(previousDataJson) : null; } catch {}
-  if (previous && stableJson(previous) === stableJson(nextData)) return;
-  const eventId = await sha256Hex(stableJson(nextData));
-  const marker = "event:" + eventId;
-  if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
-  await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 86400 });
-  ctx.waitUntil(sendPushToAll(env, {
-    title: previous ? "রোস্টার আপডেট হয়েছে" : "নতুন রোস্টার প্রকাশিত হয়েছে",
-    body: previous ? "ডিউটি রোস্টারে পরিবর্তন করা হয়েছে। বিস্তারিত দেখতে ট্যাপ করুন।" : "নতুন ডিউটি রোস্টার প্রকাশিত হয়েছে।",
-    tag: "roster-" + eventId.slice(0, 20),
-    url: "/"
-  }).catch(() => undefined));
+  try {
+    let previous = null;
+    try { previous = previousDataJson ? JSON.parse(previousDataJson) : null; } catch {}
+    if (previous && stableJson(previous) === stableJson(nextData)) return;
+    const eventId = await sha256Hex(stableJson(nextData));
+    const marker = "event:" + eventId;
+    if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
+    await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 86400 });
+    ctx.waitUntil(sendPushToAll(env, {
+      title: previous ? "রোস্টার আপডেট হয়েছে" : "নতুন রোস্টার প্রকাশিত হয়েছে",
+      body: previous ? "ডিউটি রোস্টারে পরিবর্তন করা হয়েছে। বিস্তারিত দেখতে ট্যাপ করুন।" : "নতুন ডিউটি রোস্টার প্রকাশিত হয়েছে।",
+      tag: "roster-" + eventId.slice(0, 20),
+      url: "/"
+    }).catch(() => undefined));
+  } catch {
+    // Push infrastructure must never turn a successful roster save into a failed save.
+  }
 }
 
 async function handler(request, env, ctx) {
@@ -476,6 +480,8 @@ async function handler(request, env, ctx) {
         coordinatorBindingPresent: Boolean(env.ROSTER_COORDINATOR),
         strongCoordinationEnabled: Boolean(env.ROSTER_COORDINATOR),
         coordinatorRequired: String(env.REQUIRE_COORDINATOR || "").toLowerCase() === "true",
+        pushBindingPresent: Boolean(env.PUSH_SUBSCRIPTIONS),
+        pushConfigured: pushConfigured(env),
         originAllowed: true
       }
     });
