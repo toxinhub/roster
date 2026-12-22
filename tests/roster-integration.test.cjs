@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
 
 const source = fs.readFileSync(new URL("../cloudflare/worker.js", "file://" + __filename), "utf8");
+const sentRequests = [];
 const context = {
   BaseDurableObject: class {
     constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -18,13 +19,9 @@ const context = {
   crypto: webcrypto,
   btoa,
   atob,
-  webpush: {
-    sent: [],
-    setVapidDetails() {},
-    async sendNotification(subscription, payload) {
-      this.sent.push({ subscription, payload });
-      return { statusCode: 201 };
-    }
+  fetch: async (url, options) => {
+    sentRequests.push({ url: String(url), options });
+    return new Response(null, { status: 201 });
   }
 };
 const normalized = source
@@ -63,7 +60,31 @@ class MemoryDOStorage {
   async put(key, value) { this.values.set(key, value); }
 }
 
-function makeEnv() {
+function toB64url(bytes) {
+  return Buffer.from(bytes).toString("base64url");
+}
+async function makeVapidKeys() {
+  const pair = await webcrypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+  );
+  const publicJwk = await webcrypto.subtle.exportKey("jwk", pair.publicKey);
+  const privateJwk = await webcrypto.subtle.exportKey("jwk", pair.privateKey);
+  const publicBytes = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(publicJwk.x, "base64url"),
+    Buffer.from(publicJwk.y, "base64url")
+  ]);
+  return { publicKey: toB64url(publicBytes), privateKey: privateJwk.d };
+}
+async function makeSubscription(endpoint) {
+  const pair = await webcrypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]
+  );
+  const publicKey = new Uint8Array(await webcrypto.subtle.exportKey("raw", pair.publicKey));
+  const auth = webcrypto.getRandomValues(new Uint8Array(16));
+  return { endpoint, keys: { p256dh: toB64url(publicKey), auth: toB64url(auth) } };
+}
+async function makeEnv() {
   const kv = new MemoryKV();
   const coordinator = new Coordinator({ storage: new MemoryDOStorage() }, { ROSTER_DATA: kv });
   const stub = {
@@ -76,6 +97,7 @@ function makeEnv() {
     listArchives: coordinator.listArchives.bind(coordinator)
   };
   const pushKv = new MemoryKV();
+  const vapid = await makeVapidKeys();
   return {
     kv,
     pushKv,
@@ -86,8 +108,8 @@ function makeEnv() {
       ALLOWED_ORIGINS: PROD + "," + PREVIEW,
       ADMIN_WRITE_ORIGINS: PROD,
       REQUIRE_COORDINATOR: "true",
-      VAPID_PUBLIC_KEY: "test-public-key",
-      VAPID_PRIVATE_KEY: "test-private-key",
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
       VAPID_SUBJECT: "mailto:roster@example.test",
       PUSH_SUBSCRIPTIONS: pushKv,
       ROSTER_DATA: kv,
@@ -142,18 +164,15 @@ async function login(env, password, ip = "203.0.113.10") {
 
 
 test("push subscription requires a valid site session and stores a validated endpoint", async () => {
-  context.webpush.sent.length = 0;
-  const { env, pushKv } = makeEnv();
+  sentRequests.length = 0;
+  const { env, pushKv } = await makeEnv();
   const denied = await call(env, "/api/push/subscribe", {
     method: "POST",
     body: { endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) } }
   });
   assert.equal(denied.status, 401);
   const token = await login(env, "site-test-password");
-  const subscription = {
-    endpoint: "https://fcm.googleapis.com/fcm/send/test-device",
-    keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) }
-  };
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
   const saved = await call(env, "/api/push/subscribe", { method: "POST", token, body: subscription });
   assert.equal(saved.status, 201);
   assert.equal((await saved.json()).ok, true);
@@ -162,8 +181,8 @@ test("push subscription requires a valid site session and stores a validated end
 });
 
 test("test push is admin-only and broadcasts to registered devices", async () => {
-  context.webpush.sent.length = 0;
-  const { env } = makeEnv();
+  sentRequests.length = 0;
+  const { env } = await makeEnv();
   const siteToken = await login(env, "site-test-password");
   const denied = await call(env, "/api/admin/push/test", { method: "POST", token: siteToken, body: {} });
   assert.equal(denied.status, 401);
@@ -217,7 +236,7 @@ test("site role cannot write to the admin save endpoint", async () => {
 });
 
 test("preview-origin admin writes are denied without touching production data", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const response = await call(env, "/api/admin/save", {
     method: "POST",
