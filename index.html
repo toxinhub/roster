@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style id="critical-roster-loading">html.roster-loading .topbar .admin-link{visibility:hidden!important;opacity:0!important;pointer-events:none!important}</style>
 <meta name="theme-color" content="#101828">
 <script src="api-config.js?v=20261013-connection-check-1"></script>
 <script src="api-client.js?v=20261013-connection-check-1"></script>
@@ -10,7 +11,7 @@
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-roster-first-paint">
+<link rel="stylesheet" href="style.css?v=20261222-roster-first-paint-v2">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -468,8 +469,13 @@ function render(){
       '<div class="days" style="'+gridStyle+'">'+head+'</div>'+
     '</div>'+rows;
 
-  // Reveal the Admin shortcut only after the first roster render is ready.
-  document.documentElement.classList.remove('roster-loading');
+  // Let the first complete roster frame paint before revealing the Admin shortcut.
+  if(!window.__rosterFirstPaintReady){
+    window.__rosterFirstPaintReady=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      document.documentElement.classList.remove('roster-loading');
+    }));
+  }
 
   if(firstRosterRender){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
