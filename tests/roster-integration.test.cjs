@@ -166,9 +166,10 @@ async function login(env, password, ip = "203.0.113.10") {
 test("push subscription requires a valid site session and stores a validated endpoint", async () => {
   sentRequests.length = 0;
   const { env, pushKv } = await makeEnv();
+  const invalidSessionSubscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test");
   const denied = await call(env, "/api/push/subscribe", {
     method: "POST",
-    body: { endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { p256dh: "P".repeat(87), auth: "A".repeat(22) } }
+    body: invalidSessionSubscription
   });
   assert.equal(denied.status, 401);
   const token = await login(env, "site-test-password");
@@ -193,12 +194,12 @@ test("test push is admin-only and broadcasts to registered devices", async () =>
   const sent = await call(env, "/api/admin/push/test", { method: "POST", token: adminToken, body: {} });
   assert.equal(sent.status, 200);
   assert.equal((await sent.json()).sent, 1);
-  assert.equal(context.webpush.sent.length, 1);
+  assert.equal(sentRequests.length, 1);
 });
 
 test("meaningful roster save queues one push; metadata-only save does not", async () => {
-  context.webpush.sent.length = 0;
-  const { env } = makeEnv();
+  sentRequests.length = 0;
+  const { env } = await makeEnv();
   const adminToken = await login(env, "admin-test-password");
   const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/test-device");
   const siteToken = await login(env, "site-test-password", "203.0.113.12");
@@ -208,17 +209,17 @@ test("meaningful roster save queues one push; metadata-only save does not", asyn
     method: "POST", token: adminToken, body: { data: first, expectedUpdatedAt: null }
   });
   assert.equal(initial.status, 200);
-  assert.equal(context.webpush.sent.length, 1);
+  assert.equal(sentRequests.length, 1);
   const metadataOnly = sampleRoster({ updatedAt: "2026-11-24T12:30:00.000Z" });
   const second = await call(env, "/api/admin/save", {
     method: "POST", token: adminToken, body: { data: metadataOnly, expectedUpdatedAt: first.updatedAt }
   });
   assert.equal(second.status, 200);
-  assert.equal(context.webpush.sent.length, 1);
+  assert.equal(sentRequests.length, 1);
 });
 
 test("site role cannot write to the admin save endpoint", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "site-test-password");
   const response = await call(env, "/api/admin/save", {
     method: "POST",
@@ -244,7 +245,7 @@ test("preview-origin admin writes are denied without touching production data", 
 });
 
 test("admin save accepts the current version and rejects a stale second writer", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const first = sampleRoster();
   const saved = await call(env, "/api/admin/save", {
@@ -269,7 +270,7 @@ test("admin save accepts the current version and rejects a stale second writer",
 });
 
 test("admin cannot overwrite a month after it has been archived", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const archived = sampleRoster();
   await kv.put("archive:2026-11", JSON.stringify(archived));
@@ -289,7 +290,7 @@ test("admin cannot overwrite a month after it has been archived", async () => {
 });
 
 test("archive index lists only saved month keys in newest-first order and requires a session", async () => {
-  const { env, kv } = makeEnv();
+  const { env, kv } = await makeEnv();
   const denied = await call(env, "/api/archives");
   assert.equal(denied.status, 401);
 
@@ -305,7 +306,7 @@ test("archive index lists only saved month keys in newest-first order and requir
 });
 
 test("archive creation is idempotently protected and the saved archive is readable", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "admin-test-password");
   const data = sampleRoster();
   const body = { month: "2026-11", data };
@@ -326,7 +327,7 @@ test("archive creation is idempotently protected and the saved archive is readab
 });
 
 test("logout revokes the issued session token immediately", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const token = await login(env, "site-test-password");
 
   const before = await call(env, "/api/session", { token });
@@ -347,7 +348,7 @@ test("logout revokes the issued session token immediately", async () => {
 });
 
 test("login rate limiting stops the ninth attempt in the same 15-minute window", async () => {
-  const { env } = makeEnv();
+  const { env } = await makeEnv();
   const ip = "198.51.100.42";
   for (let attempt = 0; attempt < 8; attempt++) {
     const response = await call(env, "/api/login", {
