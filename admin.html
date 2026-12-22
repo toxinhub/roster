@@ -7,10 +7,10 @@
   <meta name="description" content="CCTV duty roster administration panel">
   <script src="api-config.js"></script>
   <script src="api-client.js"></script>
-  <script src="auth.js?v=20261222-halftone-theme-icon"></script>
+  <script src="auth.js?v=20261222-moon-face-theme-icons"></script>
   <title>এডমিন • ডিউটি রোস্টার</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css?v=20261222-halftone-theme-icon">
+  <link rel="stylesheet" href="style.css?v=20261222-moon-face-theme-icons">
 <style>
 /* ADMIN DESIGN SYSTEM — scoped; public roster styles remain untouched */
 body.admin-page{--adm-bg:#f5f7f8;--adm-surface:#fff;--adm-soft:#f0f3f5;--adm-line:#e1e6e9;--adm-ink:#202a31;--adm-muted:#687780;--adm-accent:#287b69;--adm-shadow:0 8px 28px rgba(24,39,46,.055);background:var(--adm-bg);color:var(--adm-ink);font-family:inherit}
@@ -1316,7 +1316,7 @@ body.admin-page.ink-mode .editor-skeleton::after{
     let toastTimer=0;
     function toast(message,error=false){const t=$('toast');t.textContent=message;t.className='toast show'+(error?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.className='toast';},3500);}
     function applyTheme(){let inkMode=false;try{inkMode=localStorage.getItem('roster-display-mode')==='ink';}catch{}
-      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML='<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path class="theme-icon-fill" d="M12 3a9 9 0 0 0 0 18Z"></path></svg>';
+      document.body.classList.toggle('ink-mode',inkMode);$('theme').innerHTML=''<span class="theme-emoji" aria-hidden="true">'+(inkMode?'🌚':'🌝')+'</span>'';
       $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে যান':'ইঙ্ক মোডে যান');$('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');$('theme').setAttribute('aria-pressed',String(inkMode));
     }
     function syncMonth() {
