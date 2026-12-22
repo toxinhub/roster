@@ -19,7 +19,7 @@ Set these in the preview Worker only. Do not paste secret values into GitHub or 
 - `VAPID_PRIVATE_KEY`
 - `VAPID_SUBJECT` — an HTTPS contact URL or mailto address
 
-The preview can use separate temporary passwords; production passwords and session secrets are not needed or copied.
+Use the same existing site password and admin password that the roster already uses. Do not create or introduce any new user-facing password for Push or Preview. Configure those existing password values as secrets on the isolated preview Worker only; this does not change the production Worker. The preview still needs its own independent SESSION_SECRET (random, at least 32 characters), because session-signing secrets are infrastructure credentials rather than a user password.
 
 ## Deploy from the `cloudflare` directory
 
