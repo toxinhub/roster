@@ -280,6 +280,96 @@ test("emergency announcement is admin-only and broadcasts a validated message", 
   assert.equal(sentRequests[0].options.headers["Content-Encoding"], "aes128gcm");
 });
 
+test("Admin can read and update notification rules and reminder schedule", async () => {
+  const { env, pushKv } = await makeEnv();
+  const siteToken = await login(env, "site-test-password");
+  const adminToken = await login(env, "admin-test-password");
+  const denied = await call(env, "/api/admin/push/settings", { token: siteToken });
+  assert.equal(denied.status, 401);
+
+  const initial = await call(env, "/api/admin/push/settings", { token: adminToken });
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), {
+    settings: {
+      newRosterEnabled: true, rosterChangeEnabled: true,
+      weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: true,
+      reminderDay: 4, reminderHour: 18, reminderMinute: 0
+    },
+    audience: "all"
+  });
+
+  const settings = {
+    newRosterEnabled: false, rosterChangeEnabled: true,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: false,
+    reminderDay: 5, reminderHour: 20, reminderMinute: 35
+  };
+  const saved = await call(env, "/api/admin/push/settings", {
+    method: "POST", token: adminToken, body: { settings }
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).settings, settings);
+  assert.equal(await pushKv.get("settings:push"), JSON.stringify(settings));
+
+  const invalid = await call(env, "/api/admin/push/settings", {
+    method: "POST", token: adminToken, body: { settings: { ...settings, reminderHour: 24 } }
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error, "INVALID_PUSH_SETTINGS");
+});
+
+test("Admin notification rules suppress disabled roster and announcement events", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  const adminToken = await login(env, "admin-test-password");
+  const settings = {
+    newRosterEnabled: false, rosterChangeEnabled: false,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: false,
+    reminderDay: 4, reminderHour: 18, reminderMinute: 0
+  };
+  await pushKv.put("settings:push", JSON.stringify(settings));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/rules-device");
+  await pushKv.put("sub:rules", JSON.stringify(subscription));
+  const save = await call(env, "/api/admin/save", {
+    method: "POST", token: adminToken,
+    body: { data: sampleRoster(), expectedUpdatedAt: null }
+  });
+  assert.equal(save.status, 200);
+  assert.equal(sentRequests.length, 0);
+  const announcement = await call(env, "/api/admin/push/announce", {
+    method: "POST", token: adminToken, body: { title: "জরুরি", body: "পরীক্ষা" }
+  });
+  assert.equal(announcement.status, 409);
+  assert.equal((await announcement.json()).error, "ANNOUNCEMENTS_DISABLED");
+  assert.equal(sentRequests.length, 0);
+});
+
+test("Admin-configured reminder weekday and time are honoured in Bangladesh timezone", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster()));
+  await pushKv.put("settings:push", JSON.stringify({
+    newRosterEnabled: true, rosterChangeEnabled: true,
+    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: true,
+    reminderDay: 5, reminderHour: 20, reminderMinute: 35
+  }));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/custom-reminder-device");
+  await pushKv.put("sub:custom-reminder", JSON.stringify(subscription));
+
+  const wrongMinute = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-25T14:30:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => wrongMinute.push(promise)
+  });
+  await Promise.all(wrongMinute);
+  assert.equal(sentRequests.length, 0);
+
+  const expected = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-25T14:35:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => expected.push(promise)
+  });
+  await Promise.all(expected);
+  assert.equal(sentRequests.length, 1);
+});
+
 test("Thursday scheduled reminder broadcasts once per Bangladesh local date", async () => {
   sentRequests.length = 0;
   const { env, kv, pushKv } = await makeEnv();
@@ -287,7 +377,7 @@ test("Thursday scheduled reminder broadcasts once per Bangladesh local date", as
   const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/reminder-device");
   await pushKv.put("sub:reminder", JSON.stringify(subscription));
   const waited = [];
-  const controller = { scheduledTime: Date.parse("2026-12-24T12:00:00.000Z"), cron: "0 12 * * 4" };
+  const controller = { scheduledTime: Date.parse("2026-12-24T12:00:00.000Z"), cron: "* * * * *" };
   await worker.scheduled(controller, env, { waitUntil: promise => waited.push(promise) });
   await Promise.all(waited);
   assert.equal(sentRequests.length, 1);
