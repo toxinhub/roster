@@ -1,5 +1,4 @@
 import { DurableObject } from "cloudflare:workers";
-import webpush from "npm:web-push@3.6.7";
 
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -401,9 +400,127 @@ function stableJson(value) {
   }
   return JSON.stringify(value);
 }
+async function hmacBytes(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+async function hkdfExpand(prk, info, length) {
+  const blocks = [];
+  let previous = new Uint8Array(0);
+  let total = 0;
+  for (let counter = 1; total < length; counter++) {
+    const input = new Uint8Array(previous.length + info.length + 1);
+    input.set(previous, 0);
+    input.set(info, previous.length);
+    input[input.length - 1] = counter;
+    previous = await hmacBytes(prk, input);
+    blocks.push(previous);
+    total += previous.length;
+  }
+  const output = new Uint8Array(length);
+  let offset = 0;
+  for (const block of blocks) {
+    const take = Math.min(block.length, length - offset);
+    output.set(block.subarray(0, take), offset);
+    offset += take;
+  }
+  return output;
+}
+async function hkdfExtract(salt, ikm) {
+  return hmacBytes(salt, ikm);
+}
+function concatBytes(...parts) {
+  const output = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of parts) { output.set(part, offset); offset += part.length; }
+  return output;
+}
+async function createVapidToken(endpoint, env) {
+  const publicBytes = unb64url(env.VAPID_PUBLIC_KEY);
+  const privateBytes = unb64url(env.VAPID_PRIVATE_KEY);
+  if (publicBytes.length !== 65 || publicBytes[0] !== 4 || privateBytes.length !== 32) {
+    throw new Error("INVALID_VAPID_KEY");
+  }
+  const jwk = {
+    kty: "EC", crv: "P-256",
+    x: b64url(publicBytes.subarray(1, 33)),
+    y: b64url(publicBytes.subarray(33, 65)),
+    d: b64url(privateBytes), ext: true
+  };
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const header = b64url(encoder.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const audience = new URL(endpoint).origin;
+  const claims = b64url(encoder.encode(JSON.stringify({
+    aud: audience,
+    exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+    sub: env.VAPID_SUBJECT
+  })));
+  const unsigned = header + "." + claims;
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, key, encoder.encode(unsigned)
+  ));
+  return unsigned + "." + b64url(signature);
+}
+async function encryptWebPush(subscription, payload) {
+  const clientPublic = unb64url(subscription.keys.p256dh);
+  const authSecret = unb64url(subscription.keys.auth);
+  if (clientPublic.length !== 65 || clientPublic[0] !== 4 || authSecret.length !== 16) {
+    throw new Error("INVALID_SUBSCRIPTION_KEYS");
+  }
+  const clientKey = await crypto.subtle.importKey(
+    "raw", clientPublic, { name: "ECDH", namedCurve: "P-256" }, false, []
+  );
+  const serverKeys = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]
+  );
+  const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", serverKeys.publicKey));
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "ECDH", public: clientKey }, serverKeys.privateKey, 256
+  ));
+  const authPrk = await hkdfExtract(authSecret, sharedSecret);
+  const keyInfo = concatBytes(encoder.encode("WebPush: info\0"), clientPublic, serverPublic);
+  const ikm = await hkdfExpand(authPrk, keyInfo, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hkdfExtract(salt, ikm);
+  const cek = await hkdfExpand(prk, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\0"), 12);
+  const plaintext = encoder.encode(JSON.stringify(payload));
+  if (plaintext.length > 3900) throw new Error("PUSH_PAYLOAD_TOO_LARGE");
+  const record = concatBytes(plaintext, new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, record
+  ));
+  const header = new Uint8Array(21);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, 4096, false);
+  header[20] = serverPublic.length;
+  return concatBytes(header, serverPublic, ciphertext);
+}
+async function sendWebPush(subscription, payload, env) {
+  const endpoint = new URL(subscription.endpoint);
+  const token = await createVapidToken(subscription.endpoint, env);
+  const body = await encryptWebPush(subscription, payload);
+  const response = await fetch(subscription.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: "vapid t=" + token + ", k=" + env.VAPID_PUBLIC_KEY,
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: "60",
+      Urgency: "high"
+    },
+    body
+  });
+  if (!response.ok) {
+    const error = new Error("PUSH_DELIVERY_FAILED");
+    error.statusCode = response.status;
+    throw error;
+  }
+  return response;
+}
 async function sendPushToAll(env, payload) {
   if (!pushConfigured(env)) return { sent: 0, removed: 0, skipped: true };
-  webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   let cursor;
   let sent = 0;
   let removed = 0;
@@ -411,7 +528,7 @@ async function sendPushToAll(env, payload) {
     const page = await env.PUSH_SUBSCRIPTIONS.list({ prefix: "sub:", limit: 1000, ...(cursor ? { cursor } : {}) });
     for (let i = 0; i < (page.keys || []).length; i += 20) {
       const batch = page.keys.slice(i, i + 20);
-      const results = await Promise.all(batch.map(async item => {
+      await Promise.all(batch.map(async item => {
         const raw = await env.PUSH_SUBSCRIPTIONS.get(item.name);
         if (!raw) return;
         let subscription;
@@ -419,7 +536,7 @@ async function sendPushToAll(env, payload) {
           await env.PUSH_SUBSCRIPTIONS.delete(item.name); removed++; return;
         }
         try {
-          await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 60, urgency: "high" });
+          await sendWebPush(subscription, payload, env);
           sent++;
         } catch (error) {
           const status = Number(error?.statusCode || error?.status || 0);
