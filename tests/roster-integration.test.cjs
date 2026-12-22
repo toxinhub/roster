@@ -292,7 +292,8 @@ test("Admin can read and update notification rules and reminder schedule", async
   assert.deepEqual(await initial.json(), {
     settings: {
       newRosterEnabled: true, rosterChangeEnabled: true,
-      weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: true,
+      weeklyReminderEnabled: true, tomorrowDutyEnabled: true,
+      emergencyAnnouncementsEnabled: true,
       reminderDay: 4, reminderHour: 18, reminderMinute: 0
     },
     audience: "all"
@@ -300,7 +301,7 @@ test("Admin can read and update notification rules and reminder schedule", async
 
   const settings = {
     newRosterEnabled: false, rosterChangeEnabled: true,
-    weeklyReminderEnabled: true, emergencyAnnouncementsEnabled: false,
+    weeklyReminderEnabled: true, tomorrowDutyEnabled: true, emergencyAnnouncementsEnabled: false,
     reminderDay: 5, reminderHour: 20, reminderMinute: 35
   };
   const saved = await call(env, "/api/admin/push/settings", {
@@ -368,6 +369,65 @@ test("Admin-configured reminder weekday and time are honoured in Bangladesh time
   });
   await Promise.all(expected);
   assert.equal(sentRequests.length, 1);
+});
+
+
+test("tomorrow duty notification broadcasts at 23:30 Bangladesh time with per-shift assignments once", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster({
+    days: [{ date: "২৩", weekday: "বুধবার", isoDate: "2026-12-23" }],
+    employees: [
+      { name: "রহিম", shifts: ["A"] },
+      { name: "করিম", shifts: ["B"] },
+      { name: "সুমন", shifts: ["C"] },
+      { name: "জামাল", shifts: ["OFF"] },
+      { name: "কামাল", shifts: ["L"] }
+    ]
+  })));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/tomorrow-duty-device");
+  await pushKv.put("sub:tomorrow-duty", JSON.stringify(subscription));
+
+  const beforeTime = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-22T17:29:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => beforeTime.push(promise)
+  });
+  await Promise.all(beforeTime);
+  assert.equal(sentRequests.length, 0);
+
+  const expected = [];
+  const controller = { scheduledTime: Date.parse("2026-12-22T17:30:00.000Z"), cron: "* * * * *" };
+  await worker.scheduled(controller, env, { waitUntil: promise => expected.push(promise) });
+  await Promise.all(expected);
+  assert.equal(sentRequests.length, 1);
+  assert.ok(await pushKv.get("event:tomorrow-duty:2026-12-23"));
+
+  const repeated = [];
+  await worker.scheduled(controller, env, { waitUntil: promise => repeated.push(promise) });
+  await Promise.all(repeated);
+  assert.equal(sentRequests.length, 1);
+});
+
+test("tomorrow duty notification can be disabled independently of weekly reminders", async () => {
+  sentRequests.length = 0;
+  const { env, kv, pushKv } = await makeEnv();
+  await kv.put("schedule", JSON.stringify(sampleRoster({
+    days: [{ date: "২৩", weekday: "বুধবার", isoDate: "2026-12-23" }]
+  })));
+  await pushKv.put("settings:push", JSON.stringify({
+    newRosterEnabled: true, rosterChangeEnabled: true,
+    weeklyReminderEnabled: true, tomorrowDutyEnabled: false,
+    emergencyAnnouncementsEnabled: true,
+    reminderDay: 4, reminderHour: 18, reminderMinute: 0
+  }));
+  const subscription = await makeSubscription("https://fcm.googleapis.com/fcm/send/tomorrow-duty-disabled");
+  await pushKv.put("sub:tomorrow-duty-disabled", JSON.stringify(subscription));
+  const waited = [];
+  await worker.scheduled({ scheduledTime: Date.parse("2026-12-22T17:30:00.000Z"), cron: "* * * * *" }, env, {
+    waitUntil: promise => waited.push(promise)
+  });
+  await Promise.all(waited);
+  assert.equal(sentRequests.length, 0);
 });
 
 test("Thursday scheduled reminder broadcasts once per Bangladesh local date", async () => {
