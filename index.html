@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#101828">
 <script src="api-config.js?v=20261013-connection-check-1"></script>
 <script src="api-client.js?v=20261013-connection-check-1"></script>
-<script src="auth.js?v=20261013-connection-check-1"></script>
+<script src="auth.js?v=20261222-header-icons-fix-2"></script>
 <meta name="description" content="CCTV - PJL duty roster">
 <title>Duty Roster • CCTV - PJL</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=20261222-header-flat-fix-1">
+<link rel="stylesheet" href="style.css?v=20261222-header-icons-fix-2">
 </head>
 <body data-required-role="site">
 <div class="app">
@@ -104,7 +104,9 @@ const timeLabel=d=>{
 function applyTheme(){
   const inkMode=localStorage.getItem('roster-display-mode')==='ink';
   document.body.classList.toggle('ink-mode',inkMode);
-  $('theme').textContent=inkMode?'☀':'☀';
+  $('theme').innerHTML=inkMode
+    ? '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>'
+    : '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"></path></svg>';
   $('theme').setAttribute('aria-label',inkMode?'লাইট মোডে পরিবর্তন':'ইঙ্ক মোডে পরিবর্তন');
   $('theme').setAttribute('title',inkMode?'Light Mode':'Ink Mode');
 }
