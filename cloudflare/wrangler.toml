@@ -24,4 +24,4 @@ binding = "PUSH_SUBSCRIPTIONS"
 id = "60de520e560549e6afb035e98fca576f"
 
 [triggers]
-crons = ["0 12 * * 4"]
+crons = ["* * * * *"]
