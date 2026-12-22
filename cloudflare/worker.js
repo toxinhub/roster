@@ -374,6 +374,7 @@ const DEFAULT_PUSH_SETTINGS = Object.freeze({
   newRosterEnabled: true,
   rosterChangeEnabled: true,
   weeklyReminderEnabled: true,
+  tomorrowDutyEnabled: true,
   emergencyAnnouncementsEnabled: true,
   reminderDay: 4,
   reminderHour: 18,
@@ -384,6 +385,7 @@ function validPushSettings(value) {
   for (const key of ["newRosterEnabled", "rosterChangeEnabled", "weeklyReminderEnabled", "emergencyAnnouncementsEnabled"]) {
     if (typeof value[key] !== "boolean") return false;
   }
+  if (value.tomorrowDutyEnabled != null && typeof value.tomorrowDutyEnabled !== "boolean") return false;
   return Number.isInteger(value.reminderDay) && value.reminderDay >= 0 && value.reminderDay <= 6 &&
     Number.isInteger(value.reminderHour) && value.reminderHour >= 0 && value.reminderHour <= 23 &&
     Number.isInteger(value.reminderMinute) && value.reminderMinute >= 0 && value.reminderMinute <= 59;
@@ -391,7 +393,9 @@ function validPushSettings(value) {
 async function getPushSettings(env) {
   let saved = null;
   try { saved = JSON.parse(await env.PUSH_SUBSCRIPTIONS.get("settings:push") || "null"); } catch {}
-  return validPushSettings(saved) ? saved : { ...DEFAULT_PUSH_SETTINGS };
+  return validPushSettings(saved)
+    ? { ...DEFAULT_PUSH_SETTINGS, ...saved, tomorrowDutyEnabled: saved.tomorrowDutyEnabled !== false }
+    : { ...DEFAULT_PUSH_SETTINGS };
 }
 function pushConfigured(env) {
   return Boolean(env.PUSH_SUBSCRIPTIONS && env.VAPID_PUBLIC_KEY &&
@@ -829,27 +833,76 @@ export default {
     if (!pushConfigured(env)) return;
     const store = dataStore(env);
     const raw = await store.get("schedule");
-    if (!raw) return;
     const settings = await getPushSettings(env);
-    if (!settings.weeklyReminderEnabled) return;
     const scheduledAt = new Date(controller?.scheduledTime || Date.now());
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Dhaka", weekday: "short", year: "numeric", month: "2-digit",
       day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
     }).formatToParts(scheduledAt);
     const part = key => parts.find(item => item.type === key)?.value || "";
-    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday"));
-    if (weekdayIndex !== settings.reminderDay ||
-        Number(part("hour")) !== settings.reminderHour ||
-        Number(part("minute")) !== settings.reminderMinute) return;
     const localDate = part("year") + "-" + part("month") + "-" + part("day");
-    const marker = "event:weekly-reminder:" + localDate;
-    if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
-    await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 8 * 24 * 60 * 60 });
+    const hour = Number(part("hour"));
+    const minute = Number(part("minute"));
+    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday"));
+
+    if (raw && settings.weeklyReminderEnabled &&
+        weekdayIndex === settings.reminderDay &&
+        hour === settings.reminderHour &&
+        minute === settings.reminderMinute) {
+      const weeklyMarker = "event:weekly-reminder:" + localDate;
+      if (!await env.PUSH_SUBSCRIPTIONS.get(weeklyMarker)) {
+        await env.PUSH_SUBSCRIPTIONS.put(weeklyMarker, "1", { expirationTtl: 8 * 24 * 60 * 60 });
+        ctx.waitUntil(sendPushToAll(env, {
+          title: "ডিউটি রিমাইন্ডার",
+          body: "নির্ধারিত সাপ্তাহিক রিমাইন্ডার। রোস্টার দেখে নিন।",
+          tag: weeklyMarker,
+          url: "/"
+        }).catch(() => undefined));
+      }
+    }
+
+    if (!settings.tomorrowDutyEnabled || hour !== 23 || minute !== 30) return;
+    const tomorrow = new Date(Date.UTC(Number(part("year")), Number(part("month")) - 1, Number(part("day")) + 1));
+    const tomorrowIso = tomorrow.toISOString().slice(0, 10);
+    const dutyMarker = "event:tomorrow-duty:" + tomorrowIso;
+    if (await env.PUSH_SUBSCRIPTIONS.get(dutyMarker)) return;
+
+    let roster = null;
+    try { roster = raw ? JSON.parse(raw) : null; } catch {}
+    const dayIndex = Array.isArray(roster?.days)
+      ? roster.days.findIndex(day => day && day.isoDate === tomorrowIso)
+      : -1;
+    const dateLabel = new Intl.DateTimeFormat("bn-BD", {
+      timeZone: "Asia/Dhaka", weekday: "long", day: "numeric", month: "long"
+    }).format(new Date(tomorrowIso + "T06:00:00.000Z"));
+    let body;
+    if (dayIndex < 0) {
+      body = "আগামীকালের (" + dateLabel + ") ডিউটি রোস্টার এখনো প্রকাশিত হয়নি।";
+    } else {
+      const groups = [
+        ["A", "A Shift"],
+        ["B", "B Shift"],
+        ["C", "C Shift"],
+        ["OFF", "OFF"],
+        ["L", "Leave"]
+      ];
+      const rows = groups.map(([code, label]) => {
+        const names = (Array.isArray(roster.employees) ? roster.employees : [])
+          .filter(employee => Array.isArray(employee.shifts) && employee.shifts[dayIndex] === code)
+          .map(employee => String(employee.name || "").trim())
+          .filter(Boolean);
+        return label + ": " + (names.length ? names.join(", ").slice(0, 420) : "—");
+      });
+      body = "আগামীকাল " + dateLabel + " এর ডিউটি\n" + rows.join("\n");
+      if (!roster.employees?.length) body = "আগামীকাল " + dateLabel + " এর জন্য কোনো কর্মীর ডিউটি নির্ধারিত নেই।";
+      const encoder = new TextEncoder();
+      while (encoder.encode(body).length > 3000) body = body.slice(0, -1);
+    }
+    await env.PUSH_SUBSCRIPTIONS.put(dutyMarker, "1", { expirationTtl: 3 * 24 * 60 * 60 });
     ctx.waitUntil(sendPushToAll(env, {
-      title: "ডিউটি রিমাইন্ডার",
-      body: "নির্ধারিত সাপ্তাহিক রিমাইন্ডার। রোস্টার দেখে নিন।",
-      tag: marker,
+      title: "আগামীকালের ডিউটি · " + dateLabel,
+      body,
+      tag: dutyMarker,
       url: "/"
     }).catch(() => undefined));
   }
