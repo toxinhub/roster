@@ -1,0 +1,17 @@
+name = "roster-push-preview"
+main = "worker.js"
+compatibility_date = "2026-10-12"
+
+# Isolated preview-only storage. Never replace these with production namespace IDs.
+[[kv_namespaces]]
+binding = "ROSTER_DATA"
+id = "68ba70dd327843cbad8ba4ae9505487e"
+
+[[kv_namespaces]]
+binding = "PUSH_SUBSCRIPTIONS"
+id = "92ebbd9e34814296ac400c1bebd067bd"
+
+[vars]
+ALLOWED_ORIGINS = "https://push-notifications.roster-bps.pages.dev"
+ADMIN_WRITE_ORIGINS = "https://push-notifications.roster-bps.pages.dev"
+REQUIRE_COORDINATOR = "false"
