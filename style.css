@@ -7562,3 +7562,62 @@ html body.ink-mode .topbar .top-actions > .icon-btn#theme{
     transition:none!important;
   }
 }
+
+
+/* Header icon glyphs: explicit SVG sizing prevents text/icon suppression conflicts. */
+html body .topbar .top-actions > .icon-btn#theme .theme-icon{
+  display:block!important;
+  width:21px!important;
+  height:21px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  flex:0 0 auto!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions > .roster-auth-logout{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  white-space:nowrap!important;
+}
+html body .topbar .top-actions > .roster-auth-logout .logout-icon{
+  display:block!important;
+  width:17px!important;
+  height:17px!important;
+  flex:0 0 17px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.9!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions > .roster-auth-logout .logout-label{
+  display:inline!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions > .roster-auth-logout{
+    width:40px!important;
+    min-width:40px!important;
+    height:40px!important;
+    min-height:40px!important;
+    padding:0!important;
+    font-size:0!important;
+  }
+  html body .topbar .top-actions > .roster-auth-logout .logout-icon{
+    width:19px!important;
+    height:19px!important;
+    flex-basis:19px!important;
+  }
+  html body .topbar .top-actions > .roster-auth-logout .logout-label{
+    display:none!important;
+  }
+}
