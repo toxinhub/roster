@@ -7748,36 +7748,185 @@ html.roster-loading body .topbar .top-actions > .admin-link{
 }
 
 
-/* Initial roster loading skeleton — mirrors the live grid geometry. */
-.roster-skeleton{min-width:900px;padding:0 0 2px;overflow:hidden}
-.skeleton-grid-head,.skeleton-person-row{display:grid;grid-template-columns:126px minmax(760px,1fr);min-width:900px}
-.skeleton-grid-head{min-height:54px;background:var(--panel-soft);border-bottom:1px solid var(--line)}
-.skeleton-grid-head>i,.skeleton-person,.skeleton-days{display:flex;align-items:center}
-.skeleton-grid-head>i{margin:12px 18px;border-radius:7px;background:var(--line);opacity:.55}
-.skeleton-days{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));gap:8px;padding:10px}
-.skeleton-days>i{display:block;height:25px;border-radius:7px;background:var(--line);opacity:.62}
-.skeleton-person-row{min-height:61px;border-bottom:1px solid var(--line)}
-.skeleton-person{padding:0 15px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;border-right:1px solid var(--line)}
-.skeleton-person>i{display:block;width:72%;height:9px;border-radius:5px;background:var(--line);opacity:.72}
-.skeleton-person>i:last-child{width:46%;height:7px;opacity:.42}
-.skeleton-person-row .skeleton-days{gap:8px}
-.skeleton-person-row .skeleton-days>i{height:29px;border-radius:8px;opacity:.48}
-.legend-skeleton{display:block!important;width:62px;height:28px;min-height:28px!important;padding:0!important;border:0!important;border-radius:8px;background:var(--line)!important;opacity:.48;animation:rosterSkeletonPulse 1.25s ease-in-out infinite}
-.skeleton-grid-head>i,.skeleton-person>i,.skeleton-days>i,.next-skeleton>i{position:relative;overflow:hidden}
-.skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,.legend-skeleton::after,.next-skeleton>i::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);animation:rosterSkeletonShimmer 1.45s ease-in-out infinite}
-.next-skeleton{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 0}
-.next-skeleton>i{display:block;height:72px;border-radius:12px;background:var(--panel-soft);border:1px solid var(--line);opacity:.72}
-body.ink-mode .skeleton-grid-head>i::after,body.ink-mode .skeleton-person>i::after,body.ink-mode .skeleton-days>i::after,body.ink-mode .legend-skeleton::after,body.ink-mode .next-skeleton>i::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+/* Roster loading skeleton — exact geometry of the live board at each breakpoint. */
+.roster-skeleton{
+  width:100%;
+  min-width:900px;
+  overflow:hidden;
+  background:var(--panel);
+}
+.skeleton-grid-head,.skeleton-person-row{
+  display:grid;
+  grid-template-columns:126px minmax(760px,1fr);
+  min-width:900px;
+}
+.skeleton-grid-head{
+  min-height:68px;
+  background:var(--panel-soft);
+  border-bottom:1px solid var(--line);
+}
+.skeleton-grid-head>i{
+  display:block;
+  align-self:center;
+  justify-self:center;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  background:var(--line);
+  opacity:.55;
+}
+.skeleton-days{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(104px,1fr));
+  gap:0;
+  padding:0;
+  min-width:0;
+}
+.skeleton-days>i{
+  display:block;
+  height:100%;
+  min-height:68px;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel-soft),var(--panel));
+  opacity:.56;
+}
+.skeleton-person-row{
+  min-height:74px;
+  border-bottom:1px solid var(--line);
+}
+.skeleton-person{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  gap:7px;
+  padding:0 16px;
+  border-right:1px solid var(--line);
+  background:var(--panel);
+}
+.skeleton-person>i{
+  display:block;
+  width:72%;
+  height:10px;
+  border-radius:5px;
+  background:var(--line-strong);
+  opacity:.58;
+}
+.skeleton-person>i:last-child{width:46%;height:7px;opacity:.38}
+.skeleton-person-row .skeleton-days>i{min-height:74px;background:var(--panel);opacity:.38}
+.skeleton-grid-head>i,.skeleton-person>i,.skeleton-days>i,.legend-skeleton,.next-skeleton-card>i{
+  position:relative;
+  overflow:hidden;
+}
+.skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,.legend-skeleton::after,.next-skeleton-card>i::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+  animation:rosterSkeletonShimmer 1.55s ease-in-out infinite;
+}
+.legend-skeleton{
+  display:block!important;
+  width:54px;
+  height:24px;
+  min-height:24px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:999px;
+  background:var(--line)!important;
+  opacity:.46;
+}
+.next-skeleton{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0;
+  width:100%;
+  padding:0;
+}
+.next-skeleton-card{
+  display:grid;
+  grid-template-columns:minmax(58px,.62fr) minmax(0,1.55fr) minmax(0,1.3fr);
+  align-items:center;
+  column-gap:12px;
+  min-height:50px;
+  padding:5px 14px;
+  border-left:1px solid var(--line);
+}
+.next-skeleton-card:first-child{border-left:0}
+.next-skeleton-card>i{
+  display:block;
+  height:9px;
+  border-radius:5px;
+  background:var(--line);
+  opacity:.5;
+}
+.next-skeleton-card>i:first-child{width:65%}
+.next-skeleton-card>i:nth-child(2){width:86%}
+.next-skeleton-card>i:last-child{width:72%}
+body.ink-mode .skeleton-grid-head>i::after,
+body.ink-mode .skeleton-person>i::after,
+body.ink-mode .skeleton-days>i::after,
+body.ink-mode .legend-skeleton::after,
+body.ink-mode .next-skeleton-card>i::after{
+  background:linear-gradient(90deg,transparent,rgba(37,36,32,.13),transparent);
+}
 @keyframes rosterSkeletonShimmer{100%{transform:translateX(100%)}}
-@keyframes rosterSkeletonPulse{50%{opacity:.27}}
-@media(max-width:900px){
-  .roster-skeleton,.skeleton-grid-head,.skeleton-person-row{min-width:880px;grid-template-columns:112px minmax(760px,1fr)}
-  .skeleton-days{grid-template-columns:repeat(7,minmax(104px,1fr));padding:9px}
+
+/* Tablet: match the 112px employee rail and 104px day cells. */
+@media (min-width:521px) and (max-width:900px){
+  .roster-skeleton,.skeleton-grid-head,.skeleton-person-row{
+    min-width:880px;
+    grid-template-columns:112px minmax(760px,1fr);
+  }
   .skeleton-grid-head{min-height:60px}
-  .skeleton-person-row{min-height:58px}
-  .next-skeleton{grid-template-columns:1fr;gap:7px;padding:8px 0}
-  .next-skeleton>i{height:52px}
+  .skeleton-grid-head .skeleton-days>i{min-height:60px}
+  .skeleton-person-row{min-height:68px}
+  .skeleton-person{padding:0 12px}
+  .skeleton-person-row .skeleton-days>i{min-height:68px}
+  .legend-skeleton{height:26px;min-height:26px!important}
+  .next-skeleton-card{
+    grid-template-columns:1fr;
+    justify-items:center;
+    row-gap:7px;
+    min-height:70px;
+    padding:6px 5px;
+  }
+  .next-skeleton-card>i{height:7px}
+  .next-skeleton-card>i:first-child{width:42%}
+  .next-skeleton-card>i:nth-child(2){width:78%}
+  .next-skeleton-card>i:last-child{width:68%}
+}
+
+/* Small mobile: match the compact 88px rail and 78px day cells. */
+@media (max-width:520px){
+  .roster-skeleton,.skeleton-grid-head,.skeleton-person-row{
+    min-width:634px;
+    grid-template-columns:88px minmax(546px,1fr);
+  }
+  .skeleton-grid-head{min-height:58px}
+  .skeleton-grid-head .skeleton-days>i{min-height:58px}
+  .skeleton-grid-head>i{width:28px;height:28px}
+  .skeleton-days{grid-template-columns:repeat(7,minmax(78px,1fr))}
+  .skeleton-person-row{min-height:64px}
+  .skeleton-person{padding:0 10px;gap:6px}
+  .skeleton-person>i{height:8px}
+  .skeleton-person>i:last-child{height:6px}
+  .skeleton-person-row .skeleton-days>i{min-height:64px}
+  .legend-skeleton{width:42px;height:26px;min-height:26px!important}
+  .next-skeleton-card{
+    grid-template-columns:1fr;
+    justify-items:center;
+    row-gap:6px;
+    min-height:70px;
+    padding:5px 3px;
+  }
+  .next-skeleton-card>i{height:6px}
+  .next-skeleton-card>i:first-child{width:40%}
+  .next-skeleton-card>i:nth-child(2){width:82%}
+  .next-skeleton-card>i:last-child{width:66%}
 }
 @media(prefers-reduced-motion:reduce){
-  .legend-skeleton,.skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,.legend-skeleton::after,.next-skeleton>i::after{animation:none!important}
+  .skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,
+  .legend-skeleton::after,.next-skeleton-card>i::after{animation:none!important}
 }
