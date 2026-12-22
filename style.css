@@ -7748,17 +7748,17 @@ html.roster-loading body .topbar .top-actions > .admin-link{
 }
 
 
-/* Roster loading skeleton — exact geometry of the live board at each breakpoint. */
+/* Roster loading skeleton — mirror the live month grid and its 78px day cells. */
 .roster-skeleton{
   width:100%;
-  min-width:900px;
+  min-width:2544px;
   overflow:hidden;
   background:var(--panel);
 }
 .skeleton-grid-head,.skeleton-person-row{
   display:grid;
-  grid-template-columns:126px minmax(760px,1fr);
-  min-width:900px;
+  grid-template-columns:126px minmax(2418px,1fr);
+  min-width:2544px;
 }
 .skeleton-grid-head{
   min-height:68px;
@@ -7769,15 +7769,15 @@ html.roster-loading body .topbar .top-actions > .admin-link{
   display:block;
   align-self:center;
   justify-self:center;
-  width:34px;
-  height:34px;
+  width:30px;
+  height:30px;
   border-radius:50%;
   background:var(--line);
   opacity:.55;
 }
 .skeleton-days{
   display:grid;
-  grid-template-columns:repeat(7,minmax(104px,1fr));
+  grid-template-columns:repeat(31,minmax(78px,1fr));
   gap:0;
   padding:0;
   min-width:0;
@@ -7788,7 +7788,7 @@ html.roster-loading body .topbar .top-actions > .admin-link{
   min-height:68px;
   border-right:1px solid var(--line);
   background:linear-gradient(180deg,var(--panel-soft),var(--panel));
-  opacity:.56;
+  opacity:.46;
 }
 .skeleton-person-row{
   min-height:74px;
@@ -7799,21 +7799,21 @@ html.roster-loading body .topbar .top-actions > .admin-link{
   flex-direction:column;
   justify-content:center;
   align-items:flex-start;
-  gap:7px;
+  gap:5px;
   padding:0 16px;
   border-right:1px solid var(--line);
   background:var(--panel);
 }
 .skeleton-person>i{
   display:block;
-  width:72%;
-  height:10px;
+  width:68%;
+  height:9px;
   border-radius:5px;
   background:var(--line-strong);
-  opacity:.58;
+  opacity:.52;
 }
-.skeleton-person>i:last-child{width:46%;height:7px;opacity:.38}
-.skeleton-person-row .skeleton-days>i{min-height:74px;background:var(--panel);opacity:.38}
+.skeleton-person>i:last-child{width:42%;height:6px;opacity:.34}
+.skeleton-person-row .skeleton-days>i{min-height:74px;background:var(--panel);opacity:.34}
 .skeleton-grid-head>i,.skeleton-person>i,.skeleton-days>i,.legend-skeleton,.next-skeleton-card>i{
   position:relative;
   overflow:hidden;
@@ -7823,19 +7823,19 @@ html.roster-loading body .topbar .top-actions > .admin-link{
   position:absolute;
   inset:0;
   transform:translateX(-100%);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.36),transparent);
   animation:rosterSkeletonShimmer 1.55s ease-in-out infinite;
 }
 .legend-skeleton{
   display:block!important;
-  width:54px;
-  height:24px;
-  min-height:24px!important;
+  width:48px;
+  height:22px;
+  min-height:22px!important;
   padding:0!important;
   border:0!important;
   border-radius:999px;
   background:var(--line)!important;
-  opacity:.46;
+  opacity:.38;
 }
 .next-skeleton{
   display:grid;
@@ -7856,35 +7856,35 @@ html.roster-loading body .topbar .top-actions > .admin-link{
 .next-skeleton-card:first-child{border-left:0}
 .next-skeleton-card>i{
   display:block;
-  height:9px;
+  height:8px;
   border-radius:5px;
   background:var(--line);
-  opacity:.5;
+  opacity:.42;
 }
-.next-skeleton-card>i:first-child{width:65%}
-.next-skeleton-card>i:nth-child(2){width:86%}
-.next-skeleton-card>i:last-child{width:72%}
+.next-skeleton-card>i:first-child{width:58%}
+.next-skeleton-card>i:nth-child(2){width:78%}
+.next-skeleton-card>i:last-child{width:66%}
 body.ink-mode .skeleton-grid-head>i::after,
 body.ink-mode .skeleton-person>i::after,
 body.ink-mode .skeleton-days>i::after,
 body.ink-mode .legend-skeleton::after,
 body.ink-mode .next-skeleton-card>i::after{
-  background:linear-gradient(90deg,transparent,rgba(37,36,32,.13),transparent);
+  background:linear-gradient(90deg,transparent,rgba(37,36,32,.12),transparent);
 }
 @keyframes rosterSkeletonShimmer{100%{transform:translateX(100%)}}
 
-/* Tablet: match the 112px employee rail and 104px day cells. */
+/* Tablet — same 78px day cells; only the employee rail changes. */
 @media (min-width:521px) and (max-width:900px){
   .roster-skeleton,.skeleton-grid-head,.skeleton-person-row{
-    min-width:880px;
-    grid-template-columns:112px minmax(760px,1fr);
+    min-width:2530px;
+    grid-template-columns:112px minmax(2418px,1fr);
   }
   .skeleton-grid-head{min-height:60px}
   .skeleton-grid-head .skeleton-days>i{min-height:60px}
   .skeleton-person-row{min-height:68px}
   .skeleton-person{padding:0 12px}
   .skeleton-person-row .skeleton-days>i{min-height:68px}
-  .legend-skeleton{height:26px;min-height:26px!important}
+  .legend-skeleton{height:25px;min-height:25px!important}
   .next-skeleton-card{
     grid-template-columns:1fr;
     justify-items:center;
@@ -7894,37 +7894,37 @@ body.ink-mode .next-skeleton-card>i::after{
   }
   .next-skeleton-card>i{height:7px}
   .next-skeleton-card>i:first-child{width:42%}
-  .next-skeleton-card>i:nth-child(2){width:78%}
-  .next-skeleton-card>i:last-child{width:68%}
+  .next-skeleton-card>i:nth-child(2){width:72%}
+  .next-skeleton-card>i:last-child{width:62%}
 }
 
-/* Small mobile: match the compact 88px rail and 78px day cells. */
+/* Mobile — compact employee rail and the live 64px roster rows. */
 @media (max-width:520px){
   .roster-skeleton,.skeleton-grid-head,.skeleton-person-row{
-    min-width:634px;
-    grid-template-columns:88px minmax(546px,1fr);
+    min-width:2506px;
+    grid-template-columns:88px minmax(2418px,1fr);
   }
   .skeleton-grid-head{min-height:58px}
   .skeleton-grid-head .skeleton-days>i{min-height:58px}
-  .skeleton-grid-head>i{width:28px;height:28px}
-  .skeleton-days{grid-template-columns:repeat(7,minmax(78px,1fr))}
+  .skeleton-grid-head>i{width:26px;height:26px}
+  .skeleton-days{grid-template-columns:repeat(31,minmax(78px,1fr))}
   .skeleton-person-row{min-height:64px}
-  .skeleton-person{padding:0 10px;gap:6px}
+  .skeleton-person{padding:0 8px;gap:5px}
   .skeleton-person>i{height:8px}
   .skeleton-person>i:last-child{height:6px}
   .skeleton-person-row .skeleton-days>i{min-height:64px}
-  .legend-skeleton{width:42px;height:26px;min-height:26px!important}
+  .legend-skeleton{width:100%;height:29px;min-height:29px!important;border-radius:7px}
   .next-skeleton-card{
     grid-template-columns:1fr;
     justify-items:center;
     row-gap:6px;
-    min-height:70px;
+    min-height:72px;
     padding:5px 3px;
   }
   .next-skeleton-card>i{height:6px}
   .next-skeleton-card>i:first-child{width:40%}
-  .next-skeleton-card>i:nth-child(2){width:82%}
-  .next-skeleton-card>i:last-child{width:66%}
+  .next-skeleton-card>i:nth-child(2){width:78%}
+  .next-skeleton-card>i:last-child{width:62%}
 }
 @media(prefers-reduced-motion:reduce){
   .skeleton-grid-head>i::after,.skeleton-person>i::after,.skeleton-days>i::after,
