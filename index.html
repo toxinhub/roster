@@ -479,6 +479,7 @@ function render(){
   // The staggered class is added only once, so the 30-second live refresh
   // does not replay the entrance animation.
   const firstRosterRender=!$('roster').classList.contains('staggered-in');
+  $('roster').setAttribute('aria-busy','false');
   $('roster').innerHTML=
     '<div class="day-grid">'+
       '<div class="person-head" aria-label="CCTV">📹</div>'+
@@ -549,6 +550,7 @@ function render(){
   }).join('');
 
   $('next-duty').innerHTML=VIEW_MODE==='archive'?'':nextInfo;
+  $('next-duty').setAttribute('aria-busy','false');
 }
 
 $('theme').onclick=()=>{
