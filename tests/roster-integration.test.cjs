@@ -142,6 +142,7 @@ async function login(env, password, ip = "203.0.113.10") {
 
 
 test("push subscription requires a valid site session and stores a validated endpoint", async () => {
+  context.webpush.sent.length = 0;
   const { env, pushKv } = makeEnv();
   const denied = await call(env, "/api/push/subscribe", {
     method: "POST",
@@ -161,6 +162,7 @@ test("push subscription requires a valid site session and stores a validated end
 });
 
 test("test push is admin-only and broadcasts to registered devices", async () => {
+  context.webpush.sent.length = 0;
   const { env } = makeEnv();
   const siteToken = await login(env, "site-test-password");
   const denied = await call(env, "/api/admin/push/test", { method: "POST", token: siteToken, body: {} });
@@ -179,6 +181,7 @@ test("test push is admin-only and broadcasts to registered devices", async () =>
 });
 
 test("meaningful roster save queues one push; metadata-only save does not", async () => {
+  context.webpush.sent.length = 0;
   const { env } = makeEnv();
   const adminToken = await login(env, "admin-test-password");
   const subscription = {
