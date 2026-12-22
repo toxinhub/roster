@@ -142,6 +142,51 @@
         status.textContent = error.message || 'পাঠানো যায়নি';
       } finally { button.disabled = false; }
     });
+
+    var root = panel.closest('.security-panel') || panel.parentElement;
+    if (!root || root.querySelector('.pwa-announcement-panel')) return;
+    var form = document.createElement('form');
+    form.className = 'pwa-announcement-panel';
+    var heading = document.createElement('strong');
+    heading.textContent = '📣 জরুরি ঘোষণা';
+    var titleInput = document.createElement('input');
+    titleInput.type = 'text';
+    titleInput.maxLength = 90;
+    titleInput.required = true;
+    titleInput.placeholder = 'ঘোষণার শিরোনাম';
+    titleInput.setAttribute('aria-label', 'ঘোষণার শিরোনাম');
+    var messageInput = document.createElement('textarea');
+    messageInput.maxLength = 180;
+    messageInput.required = true;
+    messageInput.rows = 2;
+    messageInput.placeholder = 'সবার কাছে পাঠানোর বার্তা (সর্বোচ্চ ১৮০ অক্ষর)';
+    messageInput.setAttribute('aria-label', 'ঘোষণার বার্তা');
+    var sendButton = document.createElement('button');
+    sendButton.type = 'submit';
+    sendButton.className = 'pwa-test-push-btn';
+    sendButton.textContent = 'সবাইকে পাঠান';
+    var announceStatus = document.createElement('span');
+    announceStatus.className = 'pwa-test-push-status';
+    announceStatus.setAttribute('role', 'status');
+    form.append(heading, titleInput, messageInput, sendButton, announceStatus);
+    root.appendChild(form);
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      sendButton.disabled = true;
+      announceStatus.textContent = 'পাঠানো হচ্ছে…';
+      try {
+        var result = await apiJson('/api/admin/push/announce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: titleInput.value, body: messageInput.value })
+        });
+        announceStatus.textContent = 'পাঠানো হয়েছে: ' + Number(result.sent || 0) + ' device';
+        titleInput.value = '';
+        messageInput.value = '';
+      } catch (error) {
+        announceStatus.textContent = error.message || 'পাঠানো যায়নি';
+      } finally { sendButton.disabled = false; }
+    });
   }
 
   window.addEventListener('beforeinstallprompt', function (event) {
