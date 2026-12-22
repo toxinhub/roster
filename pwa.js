@@ -41,9 +41,13 @@
     });
     actions.appendChild(installButton);
   }
-  function statusText(button, text) {
-    button.textContent = text;
-    button.disabled = false;
+  function setNotifyState(button, enabled, loading) {
+    button.dataset.enabled = enabled ? 'true' : 'false';
+    button.textContent = enabled ? '🔔' : '🔕';
+    button.title = enabled ? 'নোটিফিকেশন চালু' : 'নোটিফিকেশন বন্ধ';
+    button.setAttribute('aria-label', enabled ? 'নোটিফিকেশন চালু আছে। বন্ধ করতে চাপ দিন।' : 'নোটিফিকেশন বন্ধ আছে। চালু করতে চাপ দিন।');
+    button.disabled = Boolean(loading);
+    button.setAttribute('aria-busy', loading ? 'true' : 'false');
   }
   async function apiJson(path, options) {
     var response = await window.RosterAPI.request(path, options || {});
@@ -66,16 +70,18 @@
     notifyButton = document.createElement('button');
     notifyButton.type = 'button';
     notifyButton.className = 'pwa-notify-btn';
-    notifyButton.textContent = '🔔 নোটিফিকেশন চালু';
-    notifyButton.setAttribute('aria-label', 'Push notification চালু বা বন্ধ করুন');
+    notifyButton.textContent = '🔕';
+    notifyButton.setAttribute('aria-label', 'নোটিফিকেশন অবস্থা যাচাই হচ্ছে');
+    notifyButton.title = 'নোটিফিকেশন অবস্থা যাচাই হচ্ছে';
+    notifyButton.dataset.enabled = 'false';
+    notifyButton.disabled = true;
     actions.appendChild(notifyButton);
 
     var registration = await navigator.serviceWorker.ready;
     var existing = await registration.pushManager.getSubscription();
-    notifyButton.dataset.enabled = existing ? 'true' : 'false';
-    notifyButton.textContent = existing ? '🔔 নোটিফিকেশন চালু আছে' : '🔔 নোটিফিকেশন চালু';
+    setNotifyState(notifyButton, Boolean(existing), false);
     notifyButton.addEventListener('click', async function () {
-      notifyButton.disabled = true;
+      setNotifyState(notifyButton, notifyButton.dataset.enabled === 'true', true);
       try {
         var current = await registration.pushManager.getSubscription();
         if (current) {
@@ -85,8 +91,7 @@
             body: JSON.stringify({ endpoint: current.endpoint })
           });
           await current.unsubscribe();
-          notifyButton.dataset.enabled = 'false';
-          statusText(notifyButton, '🔔 নোটিফিকেশন চালু');
+          setNotifyState(notifyButton, false, false);
           return;
         }
         if (!('Notification' in window)) throw new Error('এই ব্রাউজারে Notification সমর্থিত নয়।');
@@ -103,10 +108,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(subscription.toJSON())
         });
-        notifyButton.dataset.enabled = 'true';
-        statusText(notifyButton, '🔔 নোটিফিকেশন চালু আছে');
+        setNotifyState(notifyButton, true, false);
       } catch (error) {
-        statusText(notifyButton, '🔔 আবার চেষ্টা করুন');
+        var stillSubscribed = await registration.pushManager.getSubscription().catch(function () { return null; });
+        setNotifyState(notifyButton, Boolean(stillSubscribed), false);
         window.alert(error.message || 'Push notification চালু করা যায়নি।');
       }
     });
@@ -127,7 +132,6 @@
     status.className = 'pwa-test-push-status';
     status.setAttribute('role', 'status');
     wrap.append(button, status);
-    panel.appendChild(wrap);
     button.addEventListener('click', async function () {
       button.disabled = true;
       status.textContent = 'পাঠানো হচ্ছে…';
@@ -144,11 +148,22 @@
     });
 
     var root = panel.closest('.security-panel') || panel.parentElement;
-    if (!root || root.querySelector('.pwa-announcement-panel')) return;
+    if (!root || root.querySelector('.pwa-admin-notifications')) return;
+    var notificationSection = document.createElement('section');
+    notificationSection.className = 'pwa-admin-notifications';
+    var sectionIntro = document.createElement('div');
+    sectionIntro.className = 'pwa-admin-notifications-intro';
+    var sectionEyebrow = document.createElement('span');
+    sectionEyebrow.textContent = 'PUSH CONTROL CENTER';
+    var sectionTitle = document.createElement('strong');
+    sectionTitle.textContent = 'নোটিফিকেশন ম্যানেজমেন্ট';
+    var sectionDescription = document.createElement('p');
+    sectionDescription.textContent = 'সবার ডিভাইসে কোন আপডেট যাবে এবং কখন যাবে, এখান থেকে নিয়ন্ত্রণ করুন।';
+    sectionIntro.append(sectionEyebrow, sectionTitle, sectionDescription);
     var settingsPanel = document.createElement('section');
-    settingsPanel.className = 'pwa-announcement-panel pwa-push-settings';
+    settingsPanel.className = 'pwa-push-card pwa-push-settings';
     var settingsHeading = document.createElement('strong');
-    settingsHeading.textContent = '⚙️ নোটিফিকেশন নিয়ম ও সময়';
+    settingsHeading.textContent = '⚙️ অটোমেটিক নোটিফিকেশন';
     var settingsHint = document.createElement('p');
     settingsHint.textContent = 'এখানকার পরিবর্তন সঙ্গে সঙ্গে কার্যকর হবে। সময় বাংলাদেশ সময় (ঢাকা)। প্রাপক: সবাই।';
     settingsHint.className = 'pwa-test-push-status';
@@ -173,6 +188,7 @@
     var newRosterToggle = addSettingToggle('newRosterEnabled', 'নতুন রোস্টার প্রকাশ');
     var rosterChangeToggle = addSettingToggle('rosterChangeEnabled', 'রোস্টারে পরিবর্তন');
     var reminderToggle = addSettingToggle('weeklyReminderEnabled', 'সাপ্তাহিক রিমাইন্ডার');
+    var tomorrowDutyToggle = addSettingToggle('tomorrowDutyEnabled', 'আগামীকালের ডিউটি · রাত ১১:৩০');
     var announcementToggle = addSettingToggle('emergencyAnnouncementsEnabled', 'জরুরি ঘোষণা');
     var scheduleRow = document.createElement('div');
     scheduleRow.className = 'pwa-push-schedule';
@@ -198,8 +214,7 @@
     saveSettings.className = 'pwa-test-push-btn';
     saveSettings.textContent = 'নিয়ম সংরক্ষণ';
     settingsForm.append(settingsFields, scheduleRow, saveSettings, settingsStatus);
-    settingsPanel.append(settingsHeading, settingsHint, settingsForm);
-    root.appendChild(settingsPanel);
+    settingsPanel.append(settingsHeading, settingsHint, wrap, settingsForm);
     settingsForm.addEventListener('submit', async function (event) {
       event.preventDefault();
       saveSettings.disabled = true;
@@ -213,6 +228,7 @@
             newRosterEnabled: newRosterToggle.checked,
             rosterChangeEnabled: rosterChangeToggle.checked,
             weeklyReminderEnabled: reminderToggle.checked,
+            tomorrowDutyEnabled: tomorrowDutyToggle.checked,
             emergencyAnnouncementsEnabled: announcementToggle.checked,
             reminderDay: Number(daySelect.value),
             reminderHour: timeParts[0],
@@ -229,6 +245,7 @@
       newRosterToggle.checked = settings.newRosterEnabled !== false;
       rosterChangeToggle.checked = settings.rosterChangeEnabled !== false;
       reminderToggle.checked = settings.weeklyReminderEnabled !== false;
+      tomorrowDutyToggle.checked = settings.tomorrowDutyEnabled !== false;
       announcementToggle.checked = settings.emergencyAnnouncementsEnabled !== false;
       daySelect.value = String(Number.isInteger(settings.reminderDay) ? settings.reminderDay : 4);
       timeInput.value = String(settings.reminderHour == null ? 18 : settings.reminderHour).padStart(2, '0') + ':' +
@@ -238,7 +255,7 @@
     });
 
     var form = document.createElement('form');
-    form.className = 'pwa-announcement-panel';
+    form.className = 'pwa-push-card pwa-announcement-panel';
     var heading = document.createElement('strong');
     heading.textContent = '📣 জরুরি ঘোষণা';
     var titleInput = document.createElement('input');
@@ -261,7 +278,8 @@
     announceStatus.className = 'pwa-test-push-status';
     announceStatus.setAttribute('role', 'status');
     form.append(heading, titleInput, messageInput, sendButton, announceStatus);
-    root.appendChild(form);
+    notificationSection.append(sectionIntro, settingsPanel, form);
+    root.appendChild(notificationSection);
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       sendButton.disabled = true;
