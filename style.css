@@ -7621,3 +7621,66 @@ html body .topbar .top-actions > .roster-auth-logout .logout-label{
     display:none!important;
   }
 }
+
+
+/* 2026-12-22: final header icon alignment, ink contrast and border cleanup. */
+html body .topbar .top-actions > .icon-btn#theme{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  padding:0!important;
+  line-height:0!important;
+  vertical-align:middle!important;
+}
+html body .topbar .top-actions > .icon-btn#theme .theme-icon{
+  display:block!important;
+  width:22px!important;
+  height:22px!important;
+  margin:0!important;
+  flex:0 0 22px!important;
+  transform:none!important;
+}
+html body.ink-mode .topbar .top-actions > .icon-btn#theme{
+  color:#FFD166!important;
+}
+html body.ink-mode .topbar .top-actions > .icon-btn#theme .theme-icon{
+  stroke:#FFD166!important;
+}
+html body .topbar .top-actions > .roster-auth-logout{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  padding:0 8px!important;
+  min-height:40px!important;
+  line-height:1!important;
+}
+html body .topbar .top-actions > .roster-auth-logout .logout-icon{
+  display:block!important;
+  width:19px!important;
+  height:19px!important;
+  margin:0!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  vertical-align:middle!important;
+}
+html body .topbar .top-actions > .roster-auth-logout:focus,
+html body .topbar .top-actions > .roster-auth-logout:focus-visible{
+  outline:0!important;
+  box-shadow:none!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions > .icon-btn#theme{
+    width:40px!important;min-width:40px!important;
+    height:40px!important;min-height:40px!important;
+  }
+  html body .topbar .top-actions > .roster-auth-logout{
+    padding:0!important;
+  }
+}
