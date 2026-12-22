@@ -7450,3 +7450,115 @@ html body .legend .today-duty-indicator i:nth-child(3){animation-delay:.56s;}
 
 /* Distinguish dates carried into the next calendar month. */
 .month-spillover-label{display:block;margin-top:2px;font-size:9px;font-weight:650;line-height:1.1;opacity:.78;letter-spacing:0}
+
+
+/* 2026-12-22: stable header icon + flat controls on the production branch. */
+html body .topbar .top-actions > .icon-btn,
+html body .topbar .top-actions > .admin-link,
+html body .topbar .top-actions > .back,
+html body .topbar .top-actions > .roster-auth-logout{
+  box-sizing:border-box!important;
+  box-shadow:none!important;
+  filter:none!important;
+  text-shadow:none!important;
+  transition:transform .12s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html body .topbar .top-actions > .icon-btn::after,
+html body .topbar .top-actions > .admin-link::after,
+html body .topbar .top-actions > .back::after,
+html body .topbar .top-actions > .roster-auth-logout::after{
+  display:none!important;
+  content:none!important;
+}
+html body .topbar .top-actions > .icon-btn:hover,
+html body .topbar .top-actions > .admin-link:hover,
+html body .topbar .top-actions > .back:hover,
+html body .topbar .top-actions > .roster-auth-logout:hover{
+  background:transparent!important;
+  box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
+}
+html body .topbar .top-actions > .icon-btn:active,
+html body .topbar .top-actions > .admin-link:active,
+html body .topbar .top-actions > .back:active,
+html body .topbar .top-actions > .roster-auth-logout:active{
+  transform:translateY(2px)!important;
+}
+html body .topbar .top-actions > .icon-btn:focus-visible,
+html body .topbar .top-actions > .admin-link:focus-visible,
+html body .topbar .top-actions > .back:focus-visible,
+html body .topbar .top-actions > .roster-auth-logout:focus-visible{
+  outline:2px solid currentColor!important;
+  outline-offset:3px!important;
+}
+html body .topbar .top-actions > .admin-link{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  color:#17634f!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:8px!important;
+}
+html body.ink-mode .topbar .top-actions > .admin-link{
+  color:#a8e2d0!important;
+}
+html body .topbar .top-actions > .admin-link .admin-emoji{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  width:1.35em!important;
+  height:1.35em!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-size:20px!important;
+  line-height:1!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions > .admin-link .admin-label{
+  display:inline!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+html body .topbar .top-actions > .icon-btn#theme{
+  color:#795400!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:8px!important;
+}
+html body.ink-mode .topbar .top-actions > .icon-btn#theme{
+  color:#f3d28a!important;
+}
+@media(max-width:600px){
+  html body .topbar .top-actions > .admin-link{
+    width:40px!important;
+    min-width:40px!important;
+    height:40px!important;
+    min-height:40px!important;
+    padding:0!important;
+    gap:0!important;
+    font-size:0!important;
+  }
+  html body .topbar .top-actions > .admin-link .admin-emoji{
+    display:inline-flex!important;
+    width:24px!important;
+    height:24px!important;
+    font-size:21px!important;
+    line-height:1!important;
+  }
+  html body .topbar .top-actions > .admin-link .admin-label{
+    display:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar .top-actions > .icon-btn,
+  html body .topbar .top-actions > .admin-link,
+  html body .topbar .top-actions > .back,
+  html body .topbar .top-actions > .roster-auth-logout{
+    transition:none!important;
+  }
+}
