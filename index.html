@@ -179,7 +179,6 @@ async function load(){
   }catch{
     toast('রোস্টার লোড করা যায়নি',true);
   }finally{
-    // Keep the initial skeleton on screen long enough to be perceived.
     const remaining=420-(performance.now()-loadingStartedAt);
     if(remaining>0) await new Promise(resolve=>setTimeout(resolve,remaining));
   }
