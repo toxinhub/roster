@@ -370,6 +370,29 @@ const PUSH_HOSTS = [
   /(?:^|\.)push\.apple\.com$/,
   /^(?:updates\.)?push\.services\.mozilla\.com$/
 ];
+const DEFAULT_PUSH_SETTINGS = Object.freeze({
+  newRosterEnabled: true,
+  rosterChangeEnabled: true,
+  weeklyReminderEnabled: true,
+  emergencyAnnouncementsEnabled: true,
+  reminderDay: 4,
+  reminderHour: 18,
+  reminderMinute: 0
+});
+function validPushSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  for (const key of ["newRosterEnabled", "rosterChangeEnabled", "weeklyReminderEnabled", "emergencyAnnouncementsEnabled"]) {
+    if (typeof value[key] !== "boolean") return false;
+  }
+  return Number.isInteger(value.reminderDay) && value.reminderDay >= 0 && value.reminderDay <= 6 &&
+    Number.isInteger(value.reminderHour) && value.reminderHour >= 0 && value.reminderHour <= 23 &&
+    Number.isInteger(value.reminderMinute) && value.reminderMinute >= 0 && value.reminderMinute <= 59;
+}
+async function getPushSettings(env) {
+  let saved = null;
+  try { saved = JSON.parse(await env.PUSH_SUBSCRIPTIONS.get("settings:push") || "null"); } catch {}
+  return validPushSettings(saved) ? saved : { ...DEFAULT_PUSH_SETTINGS };
+}
 function pushConfigured(env) {
   return Boolean(env.PUSH_SUBSCRIPTIONS && env.VAPID_PUBLIC_KEY &&
     env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
@@ -558,6 +581,9 @@ async function queueRosterPush(env, ctx, previousDataJson, nextData) {
     let previous = null;
     try { previous = previousDataJson ? JSON.parse(previousDataJson) : null; } catch {}
     if (previous && stableJson(previous) === stableJson(nextData)) return;
+    const settings = await getPushSettings(env);
+    if (previous && !settings.rosterChangeEnabled) return;
+    if (!previous && !settings.newRosterEnabled) return;
     const eventId = await sha256Hex(stableJson(nextData));
     const marker = "event:" + eventId;
     if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
@@ -661,6 +687,19 @@ async function handler(request, env, ctx) {
     await env.PUSH_SUBSCRIPTIONS.delete("sub:" + await sha256Hex(body.endpoint));
     return json({ ok: true });
   }
+  if (path === "/api/admin/push/settings" && request.method === "GET") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    return json({ settings: await getPushSettings(env), audience: "all" });
+  }
+  if (path === "/api/admin/push/settings" && request.method === "POST") {
+    if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
+    if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
+    let body;
+    try { body = await readJson(request, 4096); } catch (error) { return jsonBodyError(error); }
+    if (!validPushSettings(body?.settings)) return json({ error: "INVALID_PUSH_SETTINGS" }, 400);
+    await env.PUSH_SUBSCRIPTIONS.put("settings:push", JSON.stringify(body.settings));
+    return json({ ok: true, settings: body.settings, audience: "all" });
+  }
   if (path === "/api/admin/push/test" && request.method === "POST") {
     if (!await requireRole(request, env, store, "admin")) return json({ error: "ADMIN_AUTH_REQUIRED" }, 401);
     if (!adminWriteOrigins(env).includes(requestOrigin)) return json({ error: "PREVIEW_READ_ONLY" }, 403);
@@ -684,6 +723,8 @@ async function handler(request, env, ctx) {
     if (title.length < 2 || title.length > 90 || message.length < 2 || message.length > 180) {
       return json({ error: "INVALID_ANNOUNCEMENT" }, 400);
     }
+    const settings = await getPushSettings(env);
+    if (!settings.emergencyAnnouncementsEnabled) return json({ error: "ANNOUNCEMENTS_DISABLED" }, 409);
     const result = await sendPushToAll(env, {
       title,
       body: message,
@@ -789,16 +830,25 @@ export default {
     const store = dataStore(env);
     const raw = await store.get("schedule");
     if (!raw) return;
+    const settings = await getPushSettings(env);
+    if (!settings.weeklyReminderEnabled) return;
     const scheduledAt = new Date(controller?.scheduledTime || Date.now());
-    const localDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit"
-    }).format(scheduledAt);
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka", weekday: "short", year: "numeric", month: "2-digit",
+      day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(scheduledAt);
+    const part = key => parts.find(item => item.type === key)?.value || "";
+    const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(part("weekday"));
+    if (weekdayIndex !== settings.reminderDay ||
+        Number(part("hour")) !== settings.reminderHour ||
+        Number(part("minute")) !== settings.reminderMinute) return;
+    const localDate = part("year") + "-" + part("month") + "-" + part("day");
     const marker = "event:weekly-reminder:" + localDate;
     if (await env.PUSH_SUBSCRIPTIONS.get(marker)) return;
     await env.PUSH_SUBSCRIPTIONS.put(marker, "1", { expirationTtl: 8 * 24 * 60 * 60 });
     ctx.waitUntil(sendPushToAll(env, {
-      title: "আগামীকালের ডিউটি রিমাইন্ডার",
-      body: "আগামীকাল নতুন সাপ্তাহিক ডিউটি শুরু হবে। রোস্টার দেখে নিন।",
+      title: "ডিউটি রিমাইন্ডার",
+      body: "নির্ধারিত সাপ্তাহিক রিমাইন্ডার। রোস্টার দেখে নিন।",
       tag: marker,
       url: "/"
     }).catch(() => undefined));
