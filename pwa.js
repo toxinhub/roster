@@ -117,7 +117,7 @@
     });
   }
   async function addAdminTestButton() {
-    if (!isStandalone() || !window.RosterAPI || document.body.dataset.requiredRole !== 'admin') return;
+    if (!window.RosterAPI || document.body.dataset.requiredRole !== 'admin') return;
     var auth = await window.RosterAuthReady().catch(function () { return null; });
     if (!auth || !auth.authenticated || auth.role !== 'admin') return;
     var panel = document.querySelector('.security-panel .section-head');
